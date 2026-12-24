@@ -1,13 +1,3 @@
-<div align="center">
-
-# AIR 
-
-**Look Carefully: Adaptive Visual Reinforcements in Multimodal Large Language Models for Hallucination Mitigation**
-
-**ICLR 2026**
-
-[Paper](https://proceedings.iclr.cc/paper_files/paper/2026/file/83749a89d03df30c66af88020e4c7892-Paper-Conference.pdf) · [ICLR Proceedings](https://proceedings.iclr.cc/paper_files/paper/2026/hash/83749a89d03df30c66af88020e4c7892-Abstract-Conference.html) · [Quick start](#quick-start) · [Citation](#citation) · [中文指南](docs/REPRODUCE.md)
-
 </div>
 
 This is the official code repository for [*Look Carefully*](https://proceedings.iclr.cc/paper_files/paper/2026/hash/83749a89d03df30c66af88020e4c7892-Abstract-Conference.html). **AIR** (Adaptive Visual Reinforcement) helps multimodal language models ground their answers in image regions relevant to the current decoding step. It works at inference time without retraining the model.
