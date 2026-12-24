@@ -1,4 +1,4 @@
-"""Run independent inference + scoring or re-score a supplied evidence set."""
+"""Run LLaVA inference or rescore predictions from an output directory."""
 
 import argparse, hashlib, json, os, shlex, subprocess, sys
 from datetime import datetime
@@ -30,7 +30,7 @@ def verify_images(images, tasks):
         p = images / name
         if not p.is_file():
             raise FileNotFoundError(
-                f"Missing image {p}. Extract AIR-images.zip here or set IMAGES."
+                f"Missing image {p}. Check --source in tools/setup_paths.py or set IMAGES."
             )
         if hashlib.sha256(p.read_bytes()).hexdigest() != h:
             raise ValueError(f"Image checksum mismatch: {p}")
@@ -70,6 +70,7 @@ def cmd(task, cfg, model, images, out, tag, mode, limit=None):
         "persona",
     ):
         args += ["--" + key.replace("_", "-"), str(cfg[key])]
+    args += ["--ot-tau", str(cfg.get("ot_tau", 0.06))]
     if cfg.get("include_last"):
         args.append("--include-last")
     if limit:
@@ -83,6 +84,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("group", choices=list(GROUPS))
     p.add_argument("--preset", type=Path, default=Path("configs/best.json"))
+    p.add_argument("--ot-tau", type=float, help="Override the crop transport cutoff")
     p.add_argument(
         "--action",
         choices=["run", "score", "commands", "verify", "smoke"],
@@ -100,7 +102,19 @@ def main():
     p.add_argument(
         "--baseline", action="store_true", help="Run Vanilla instead of AIR."
     )
+    p.add_argument("--max-tokens", type=int)
+    p.add_argument(
+        "--methods", nargs="+", choices=["air", "vanilla", "vcd", "memvr", "visaug"]
+    )
     a = p.parse_args()
+    if a.action == "score" and not a.out:
+        p.error("Supply the original --out directory to rescore predictions")
+    if a.max_tokens is not None and a.max_tokens < 1:
+        p.error("--max-tokens must be positive")
+    if a.methods and a.baseline:
+        p.error("Use either --methods or --baseline")
+    if a.ot_tau is not None and a.action == "score":
+        p.error("Stored predictions cannot be rescored with a new OT threshold.")
     tasks = GROUPS[a.group]
     configs = json.loads(a.preset.read_text())
     out = a.out or Path("runs") / (
@@ -121,13 +135,18 @@ def main():
         )
         return
     if a.action != "commands":
-        if out.resolve() == (ROOT / "evidence").resolve():
-            p.error("Use a separate output directory.")
         out.mkdir(exist_ok=True, parents=True)
     summary = {}
     for task in tasks:
-        cfg = configs[task]
-        mode = "vanilla" if a.baseline else cfg["method"]
+        cfg = configs[task].copy()
+        if a.ot_tau is not None:
+            cfg["ot_tau"] = a.ot_tau
+        if not 0 <= cfg.get("ot_tau", 0.06) <= 2:
+            p.error("OT threshold must be between 0 and 2")
+        if a.max_tokens is not None:
+            cfg["max_tokens"] = a.max_tokens
+        methods = a.methods or ["vanilla" if a.baseline else cfg["method"]]
+        mode = methods[0]
         tag = task + ("_smoke" if a.action == "smoke" else "")
         argv = cmd(
             task,
@@ -139,56 +158,44 @@ def main():
             mode,
             2 if a.action == "smoke" else None,
         )
+        argv += methods[1:]
         if a.action == "commands":
             print(shlex.join(argv))
-            print(
-                shlex.join(
-                    [
-                        sys.executable,
-                        "evaluate.py",
-                        "--task",
-                        task,
-                        "--pred",
-                        str(out / f"{tag}_{mode}.jsonl"),
-                        "--output",
-                        str(out / f"{tag}_{mode}.metrics.json"),
-                    ]
-                )
-            )
             continue
-        if a.action == "score":
-            if a.baseline or a.preset != Path("configs/best.json"):
-                p.error("Evidence scoring uses the fixed best.json runs only.")
-            pred = Path("evidence") / f"{task}.jsonl"
-        else:
+        if a.action != "score":
             print(shlex.join(argv), flush=True)
             subprocess.run(argv, check=True)
+        for mode in methods:
             pred = out / f"{tag}_{mode}.jsonl"
-        if a.action == "smoke":
-            rows = [
-                json.loads(line)
-                for line in pred.read_text(encoding="utf8").splitlines()
-            ]
-            if len(rows) != 2 or any(not r["caption"] for r in rows):
-                raise ValueError("Smoke run failed")
-            print(task, "OK", rows[0]["caption"][:100])
-            continue
-        m = score(
-            task,
-            [pred],
-            details=out / "chair_details.json" if task == "chair" else None,
-        )
-        if task in TARGETS and not a.baseline:
-            m["paper_AIR"] = TARGETS[task]
-            m["measured"] = vector(m)
-            m["delta"] = [
-                round(v - u, 6) for v, u in zip(m["measured"], m["paper_AIR"])
-            ]
-        m["prediction_sha256"] = hashlib.sha256(pred.read_bytes()).hexdigest()
-        summary[task] = m
-        (out / f"{tag}_{mode}.metrics.json").write_text(json.dumps(m, indent=2) + "\n")
-        (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-        print(task, json.dumps(m, ensure_ascii=False), flush=True)
+            if a.action == "smoke":
+                rows = [
+                    json.loads(line)
+                    for line in pred.read_text(encoding="utf8").splitlines()
+                ]
+                if len(rows) != 2 or any(not r["caption"] for r in rows):
+                    raise ValueError("Smoke run failed")
+                print(task, mode, "OK", rows[0]["caption"][:100])
+                continue
+            m = score(task, [pred])
+            if task in TARGETS:
+                m["measured"] = vector(m)
+                if mode == "air":
+                    m["paper_AIR"] = (
+                        [6.8, 2.9]
+                        if task == "chair" and cfg["max_tokens"] == 32
+                        else TARGETS[task]
+                    )
+                    m["delta"] = [
+                        round(x - y, 6) for x, y in zip(m["measured"], m["paper_AIR"])
+                    ]
+            m["prediction_sha256"] = hashlib.sha256(pred.read_bytes()).hexdigest()
+            m["method"] = mode
+            summary[task if len(methods) == 1 else f"{task}_{mode}"] = m
+            pred.with_suffix(".metrics.json").write_text(
+                json.dumps(m, indent=2) + chr(10)
+            )
+            (out / "summary.json").write_text(json.dumps(summary, indent=2) + chr(10))
+            print(task, mode, json.dumps(m, ensure_ascii=False), flush=True)
     if a.action != "commands":
         print("Outputs", out.resolve())
 

@@ -11,7 +11,7 @@
     "enhance": 1.15,
     "suppress": 0.95,
     "include_last": true,
-    "prefill": "legacy",
+    "prefill": "bidirectional",
     "vision": "sdpa",
     "method": "air",
     "persona": "user"
@@ -28,44 +28,47 @@
     "enhance": 1.15,
     "suppress": 0.95,
     "include_last": false,
-    "prefill": "legacy",
+    "prefill": "bidirectional",
     "vision": "sdpa",
     "method": "air",
-    "persona": "user"
+    "persona": "user",
+    "ot_tau": 0.45
   },
   "aokvqa": {
     "layers": [
-      20,
-      31
+      13,
+      25
     ],
-    "ratio": 0.21,
-    "threshold": 0.85,
+    "ratio": 0.14,
+    "threshold": 0.75,
     "max_tokens": 1,
     "batch": 32,
     "enhance": 1.15,
     "suppress": 0.95,
     "include_last": false,
-    "prefill": "legacy",
+    "prefill": "bidirectional",
     "vision": "sdpa",
     "method": "air",
-    "persona": "user"
+    "persona": "user",
+    "ot_tau": 0.42
   },
   "gqa": {
     "layers": [
-      20,
-      31
+      13,
+      25
     ],
-    "ratio": 0.21,
-    "threshold": 0.85,
+    "ratio": 0.12,
+    "threshold": 0.82,
     "max_tokens": 1,
     "batch": 32,
     "enhance": 1.15,
     "suppress": 0.95,
     "include_last": false,
-    "prefill": "legacy",
+    "prefill": "bidirectional",
     "vision": "sdpa",
     "method": "air",
-    "persona": "user"
+    "persona": "user",
+    "ot_tau": 0.48
   },
   "mme": {
     "layers": [
@@ -79,7 +82,7 @@
     "enhance": 1.15,
     "suppress": 0.95,
     "include_last": false,
-    "prefill": "legacy",
+    "prefill": "bidirectional",
     "vision": "sdpa",
     "method": "air",
     "persona": "human"

@@ -1,17 +1,10 @@
 # AIR 复现指南
 
-从仓库根目录执行。运行环境为 Linux、Bash、Python 3.10、CUDA 12.4 和单张 A100 80 GB。无 GPU 时可直接运行第一节。不同批次、算子或模型版本可能导致生成差异。
+[主实验对照表](../results/AIR-Main.pdf) · [附录对照表](../results/AIR-Appendix.pdf) · [附录全部方法与论文逐项对照](../results/appendix.csv) · [数据目录与来源](DATA.md) · [评测口径](../METHODS.md)
 
-## 1. 下载代码后立即核验
+## 1. 安装环境
 
-```bash
-python tools/replay.py
-python -m additional.validate_commands
-```
-
-第一条用 Python 标准库从 106,761 条计分记录复算主指标，预期显示 `36/36 passed`。其中包含逐条正确性、分组、混淆矩阵类别和幻觉物体计数，不含原始图片和问答文本。它验证计分汇总，无法替代重新推理或原文分词。第二条核对 6 条 Qwen 和 GLM 发布配置展开。若已有本地证据与图片包，见[本地恢复](LOCAL.md)。
-
-## 2. 安装与数据
+在 Linux 下从仓库根目录执行。测试环境为 Python 3.10、PyTorch 2.6、CUDA 12.4 和 A100 80 GB。单卡可顺序执行。
 
 ```bash
 python3.10 -m venv .venv
@@ -21,53 +14,58 @@ python -m pip install -r requirements.txt
 python -m nltk.downloader -d scoring/nltk_data punkt_tab averaged_perceptron_tagger_eng wordnet
 ```
 
-按[原始数据目录](DATA.md)准备所需任务。若仅运行 Qwen MME、GLM CHAIR，只准备 `chair mme`，只下载后两个模型。已恢复本地证据包和图片包时，跳过 `prepare.py` 和 NLTK 资源下载。
+## 2. 配置本地路径
+
+`--source` 指向按[数据指南](DATA.md)摆放的原始数据根目录，也可以指向已有的预处理目录。`--model` 直接指向 LLaVA 的 Hugging Face 权重目录。`--air-models` 指向包含 `Qwen-VL-Chat/` 和 `glm-4v-9b/` 的上级目录。脚本会生成不提交到 Git 的 `.runtime.env`，之后无需编辑源码。
 
 ```bash
-python tools/prepare.py chair coco aokvqa gqa mme mmbench --source raw
-python download_model.py
-python -m additional.weights both
-bash reproduce.sh verify
-bash reproduce.sh commands
-CUDA_VISIBLE_DEVICES=0 bash reproduce.sh smoke
-```
-
-已有模型可设置 `MODEL` 指向 LLaVA 目录，`AIR_MODELS` 指向包含 `Qwen-VL-Chat` 和 `glm-4v-9b` 的父目录，`IMAGES` 指向图片根目录。下载需要 curl，三个模型共约 61 GB。Qwen 和 GLM 包含在推理时执行的模型代码，加载前校验文件哈希。
-
-默认 `all` 复现使用上面的六项任务，不运行独立的 Wild 基准。需要 Wild 时，另行运行 `python tools/prepare.py wild --source raw`，再执行 `bash run.sh wild`。
-
-## 3. 重新推理
-
-一次完成 LLaVA 六组 AIR 和 Qwen、GLM 各十五组结果。输出目录下查看 `llava/summary.json` 和 `additional/report/tables.md`。独立复跑请换新目录，断点续跑保持同一目录和相同参数。
-
-```bash
-CUDA_VISIBLE_DEVICES=0 bash reproduce.sh run runs/paper
-```
-
-以下各行可按需单独运行。`pope` 覆盖 COCO、A-OKVQA 和 GQA，三者分别使用独立预设。
-
-```bash
+python tools/setup_paths.py \
+  --source /path/to/benchmarks \
+  --model /path/to/llava-1.5-7b-hf \
+  --air-models /path/to/models
 export CUDA_VISIBLE_DEVICES=0
-bash run.sh chair
-bash run.sh pope
-bash run.sh mme
-bash run.sh mmbench
-bash extra.sh qwen all
-bash extra.sh glm all
+bash reproduce.sh verify
+bash reproduce.sh smoke
 ```
 
-## 4. 两项发布配置
-
-以下命令显式写出 Qwen MME 和 GLM CHAIR 的发布参数，与 `bash extra.sh qwen mme` 和 `bash extra.sh glm chair` 等价。
+只做 Qwen MME 时，数据目录只需准备 MME，模型目录只需包含 `Qwen-VL-Chat/`。以下命令可从刚安装好的环境直接开始。若明确要更换已保存的路径，在配置命令末尾加 `--force`。
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 bash extra.sh qwen mme --layers 12 22 --ratio 0.28 --threshold 0.75 --rule multiply --enhance 1.09 --suppress 0.96 --batch 32 --vision-batch 6 --cap 1 --dtype bfloat16 --template raw
-CUDA_VISIBLE_DEVICES=0 bash extra.sh glm chair --layers 5 20 --ratio 0.24 --threshold 0.8 --rule multiply --enhance 1.14 --suppress 0.95 --batch 12 --vision-batch 2 --cap 64 --dtype float16 --prompt 'Please describe this image in detail.'
+python tools/setup_paths.py --source /path/to/benchmarks --tasks mme --air-models /path/to/models
+bash extra.sh qwen mme --action verify
+bash extra.sh qwen mme --out runs/qwen-mme
 ```
 
-|任务|论文|发布配置|
-|---|---:|---:|
-|Qwen MME Hall / 认知 ↑|636.7 / 352.1|626.67 / 370.36|
-|GLM CHAIRs / CHAIRi ↓|11.6 / 5.3|11.00 / 4.97|
+## 3. 生成表格数据
 
-这些结果是按发布配置完成全量任务后的实测值，不宣称还原作者的原始精确设置。详见 [LLaVA 参数表](LLAVA.md) 与[五种方法对照](../additional/evidence/tables.md)。
+```bash
+bash reproduce.sh all runs/paper
+```
+
+主实验写入 `runs/paper/main/main.json`，附录写入 `runs/paper/appendix/appendix.json`。同一次运行中，表 1 与表 5 的 26–32 行使用同一份描述，表 3 与表 10 共用三份 MME 预测。可选以下命令单独运行各表。
+
+```bash
+bash reproduce.sh main runs/core
+bash reproduce.sh table8 runs/t8
+bash reproduce.sh table9 runs/t9
+bash reproduce.sh table10 runs/t10
+bash reproduce.sh appendix runs/appendix
+```
+
+附录默认计算表内全部方法。只跑 AIR 时执行 `python appendix.py appendix --air-only --out runs/air-appendix`。表 8 是 LLaVA 和 Qwen 的 32-token CHAIR，表 9 是 Qwen 的 27,000 道 POPE 题，表 10 给出三模型的 MME 总分、感知与认知。单列 BLEU 按区分大小写的空白分词计算 BLEU-1 至 BLEU-4 的平均值，作为论文指标的近似值。`visaug` 是 VAF 的本地近似实现。
+
+## 4. 复核和调整
+
+```bash
+bash reproduce.sh check
+bash reproduce.sh commands
+python aligned.py --out runs/paper/main --audit-only
+python appendix.py appendix --main-dir runs/paper/main --out runs/paper/appendix --action score
+python tools/appendix_csv.py --input runs/paper/appendix/appendix.json --output runs/paper/appendix/comparison.csv
+python tools/appendix_pdf.py --input runs/paper/appendix/appendix.json --output runs/paper/appendix/report.tex
+pdflatex -halt-on-error -output-directory runs/paper/appendix runs/paper/appendix/report.tex
+```
+
+前两条不需要 GPU。其余命令使用第 3 节的完整输出，其中 PDF 排版需要 TeX Live。未改变配置时可以复用输出目录断点续跑。切换参数请使用新目录。
+
+三个模型都采用 12 个裁块和距离原型最远的 100 个原图 token。`--ot-tau` 控制裁块通过条件，`--threshold` 控制解码门控。命令不传参数时自动使用对应任务的发布配置。要检查论文固定阈值，可运行 `bash extra.sh qwen mme --ot-tau 0.06 --out runs/qwen-fixed`。部分发布参数根据同一批评测结果调整，结果不能作为未见数据上的独立验证。

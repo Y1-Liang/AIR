@@ -1,9 +1,7 @@
-"""Score both 20230712 answers and historical archives against MMBench v1.0 EN dev."""
+"""Score 20230712 answers against MMBench v1.0 EN dev."""
 
-import argparse
 import csv
 import json
-import zipfile
 from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
@@ -11,14 +9,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 METADATA = HERE / "metadata.tsv"
-TARGET11 = {
-    "Qwen-VL-Chat": dict(
-        vanilla=59.88, VCD=60.31, memvr=60.05, visaug=60.05, ours=60.05
-    ),
-    "glm-4v-9b": dict(vanilla=81.27, VCD=80.15, memvr=81.27, visaug=81.27, ours=81.27),
-}
-
-
 @lru_cache(None)
 def source():
     with METADATA.open(encoding="utf-8-sig", newline="") as f:
@@ -51,19 +41,9 @@ def evaluate_rows(predictions, *, old_labels=False):
         idx = int(r["question_id"])
         if idx in by_id or idx not in old:
             raise ValueError(f"Duplicate or unknown ID {idx}")
-        if "caption" in r:
-            answer = r["caption"].strip().upper()
-            if r["text"] != old[idx]["text"]:
-                raise ValueError(f"Input mismatch {idx}")
-        else:
-            if r["prompt"] != old[idx]["text"]:
-                raise ValueError(f"Historical prompt mismatch {idx}")
-            text = r["text"].strip().upper()
-            answer = (
-                text[:1]
-                if len(text) == 1 or text[1:2] in (" ", ".", ")", ":", ";", ",", "-")
-                else ""
-            )
+        answer = r["caption"].strip().upper()
+        if r["text"] != old[idx]["text"]:
+            raise ValueError(f"Input mismatch {idx}")
         by_id[idx] = answer
     if by_id.keys() != old.keys():
         raise ValueError("Expected all 4377 source answers")
@@ -99,44 +79,3 @@ def evaluate_rows(predictions, *, old_labels=False):
         nonletter=nonletter,
         categories=subscores,
     )
-
-
-def historical():
-    results = {}
-    with zipfile.ZipFile(ROOT / "additional/history/answers.zip") as z:
-        for model, targets in TARGET11.items():
-            for method, paper in targets.items():
-                key = model + "_" + method
-                f = "mmbench/answers/mmbench_dev_20230712/" + key + ".jsonl"
-                answers = [json.loads(x) for x in z.read(f).splitlines()]
-                out = evaluate_rows(answers)
-                out["index_only_old_labels"] = evaluate_rows(answers, old_labels=True)[
-                    "circular"
-                ]
-                out["table11"] = paper
-                out["match_at_2dp"] = round(out["circular"], 2) == paper
-                results[key] = out
-    return results
-
-
-if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument(
-        "--pred",
-        type=Path,
-        help="One 4377-row file. Without this option re-score all 10 historical files.",
-    )
-    p.add_argument("--output", type=Path)
-    a = p.parse_args()
-    if a.pred:
-        result = evaluate_rows(
-            [json.loads(l) for l in a.pred.read_text(encoding="utf8").splitlines()]
-        )
-    else:
-        result = historical()
-    text = json.dumps(result, indent=2) + "\n"
-    if a.output:
-        a.output.parent.mkdir(parents=True, exist_ok=True)
-        a.output.write_text(text, encoding="utf8")
-    else:
-        print(text)

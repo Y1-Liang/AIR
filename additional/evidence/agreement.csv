@@ -1,7 +1,0 @@
-model,task,archive,n,exact_text,normalized,normalized_percent
-Qwen-VL-Chat,chair,chair/answers/Qwen-VL-Chat/ours_64.jsonl,500,0,0,0.0
-Qwen-VL-Chat,mme,MME/answers/Qwen-VL-Chat/ours_8.jsonl,2374,2061,2237,94.22914911541702
-Qwen-VL-Chat,mmbench,mmbench/answers/mmbench_dev_20230712/Qwen-VL-Chat_ours.jsonl,4377,555,4062,92.80328992460589
-glm-4v-9b,chair,chair/answers/glm-4v-9b/ours_64.jsonl,500,0,0,0.0
-glm-4v-9b,mme,MME/answers/glm-4v-9b/ours.jsonl,2374,9,2353,99.11541701769166
-glm-4v-9b,mmbench,mmbench/answers/mmbench_dev_20230712/glm-4v-9b_ours.jsonl,4377,4319,4319,98.67489147818141

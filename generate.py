@@ -12,12 +12,7 @@ from transformers import (
     LlamaTokenizerFast,
 )
 from transformers.models.llama import modeling_llama as ll
-from air_utils import (
-    process_images_patches,
-    filter_tokens,
-    get_entropy_weight,
-    optimal_transport,
-)
+from air_utils import GRID, SELECTOR, process_images_patches, select_patches
 
 params = {
     "chair": (26, 31, 0.75, 0.31, 64),
@@ -54,26 +49,20 @@ class Adapter:
 
     def attend(self, module, query, key, value, attention_mask, scaling, **kw):
         n = query.shape[-2]
-        active = (
-            self.mode in ["air", "air12", "attn", "mult", "multair"]
-            and self.lo < module.layer_idx < self.hi
-        ) or (self.mode == "visaug" and 8 < module.layer_idx < 15)
+        active = (self.mode == "air" and self.lo < module.layer_idx < self.hi) or (
+            self.mode == "visaug" and 8 < module.layer_idx < 15
+        )
         if not active:
             y = F.scaled_dot_product_attention(query, key, value, is_causal=n > 1)
         else:
             start = 611 if n > 611 else 0
             q = query[:, :, start:]
             s = (q @ key.transpose(2, 3)) / math.sqrt(q.shape[-1])
-            if self.mode in ["mult", "multair"]:
-                # Older commented rule in MemVR/AttnAdapter.py, lines 72-81.
-                s[:, :, :, 35:611] *= self.enh
-                s[:, :, :, :35] *= self.sup
-            else:
-                sim = F.normalize(q, dim=-1, eps=1e-6) @ F.normalize(
-                    key[:, :, 35:611], dim=-1, eps=1e-6
-                ).transpose(-1, -2)
-                s[:, :, :, 35:611] += math.log(self.enh) * torch.sigmoid(6 * sim.relu())
-                s[:, :, :, :35] += math.log(self.sup)
+            sim = F.normalize(q, dim=-1, eps=1e-6) @ F.normalize(
+                key[:, :, 35:611], dim=-1, eps=1e-6
+            ).transpose(-1, -2)
+            s[:, :, :, 35:611] += math.log(self.enh) * torch.sigmoid(6 * sim.relu())
+            s[:, :, :, :35] += math.log(self.sup)
             if n > 1 and self.prefill == "causal":
                 mask = (
                     torch.arange(key.shape[-2], device=q.device)[None, :]
@@ -81,9 +70,8 @@ class Adapter:
                 )
                 s.masked_fill_(mask, torch.finfo(s.dtype).min)
             y = s.softmax(-1, dtype=torch.float32).to(q.dtype) @ value
-            if start and self.prefill == "legacy":
-                # The old custom attention received no explicit mask on the
-                # SDPA fast path. All positions here are prompt or image tokens.
+            if start and self.prefill == "bidirectional":
+                # Bidirectional attention covers the known prompt and image only.
                 scores = (query[:, :, :start] @ key.transpose(2, 3)) / math.sqrt(
                     q.shape[-1]
                 )
@@ -101,7 +89,7 @@ class Adapter:
 
     def gate(self, i):
         def hook(module, args, out):
-            if self.mode in ("vanilla", "attn", "vcd", "visaug", "mult"):
+            if self.mode not in ("air", "memvr"):
                 return
             h = out[0][:, -1]
             if i == self.lo + 1:
@@ -117,18 +105,13 @@ class Adapter:
 
     def inject(self, i):
         def hook(module, args, out):
-            if self.mode in ("vanilla", "attn", "vcd", "visaug", "mult"):
+            if self.mode not in ("air", "memvr"):
                 return
             # In upstream apply_memvr_llama the retracing ratio is assigned only through block 30.
             if i == 31 and not self.last:
                 return
             z = self.fused
             x = args[0]
-            if self.mode == "paper":
-                aug = F.silu(x.float() @ z.float().transpose(-1, -2)) @ z.float()
-                return torch.where(
-                    self.trigger[:, None, None], (out.float() + aug).half(), out
-                )
             up, down = self.scales[i]
             scale = self.scale
             w1 = z * (up / scale)
@@ -147,10 +130,10 @@ class Adapter:
 
     def setup(self, mode, features):
         self.mode = mode
-        self.cut = 0.75 if mode == "paper" else self.threshold
+        self.cut = self.threshold
         self.mix = 0.12 if mode == "memvr" else self.ratio
         self.steps = []
-        if mode in ("vanilla", "attn", "vcd", "visaug", "mult"):
+        if mode not in ("air", "memvr"):
             return
         self.enabled = torch.tensor([v is not None for v in features], device="cuda")
         d = max([1] + [len(v) for v in features if v is not None])
@@ -164,35 +147,6 @@ class Adapter:
             if z is not None:
                 self.fused[j, : len(z)] = z
                 self.scale[j] = z.abs().mean()
-
-
-def pick(z, views):
-    orig = filter_tokens(z)
-    aug = torch.stack([filter_tokens(v) for v in views])
-    s = 100.0 * F.normalize(orig, dim=-1) @ F.normalize(aug.flatten(0, 1), dim=-1).T
-    s = s.view(100, -1, 100).permute(0, 2, 1).contiguous()
-    iw, tw = get_entropy_weight(s, img_t=0.5, text_t=0.5)
-    ot, _ = optimal_transport(s.float(), 100.0, iw, tw.float())
-    index = int(ot.argmax(-1).item())
-    return aug[index], {"patch": index, "ot": round(float(ot.max() / 100), 6)}
-
-
-def paper_pick(z, views):
-    # Eq. 7-13, projected whole-image states as H, no threshold fallback.
-    h = z.float()
-    h = h[(h - h.mean(0)).norm(dim=-1).topk(100).indices]
-    s = F.normalize(h, dim=-1) @ F.normalize(views.float(), dim=-1).transpose(1, 2)
-    k = torch.exp((s - 1) / 0.1)
-    v = torch.ones_like(k[:, :1, :]).transpose(1, 2)
-    for _ in range(60):
-        u = (1 / s.shape[1]) / (k @ v)
-        v = (1 / s.shape[2]) / (k.transpose(1, 2) @ u)
-    costs = (k * u * v.transpose(1, 2) * (1 - s)).sum((1, 2))
-    ok = costs <= 0.06
-    return (views[ok].flatten(0, 1) if ok.any() else None), {
-        "npatch": int(ok.sum()),
-        "min_cost": float(costs.min()),
-    }
 
 
 def load(task, source):
@@ -289,10 +243,8 @@ def run(a):
         z = enc(px)[0]
         vals = {
             "vanilla": (None, {}),
-            "attn": (None, {}),
             "visaug": (None, {}),
             "memvr": (z, {}),
-            "mult": (None, {}),
         }
         if "vcd" in a.methods:
             from vcd_add_noise import add_diffusion_noise
@@ -305,17 +257,10 @@ def run(a):
             )
             torch.manual_seed(42 + key)
             vals["vcd"] = (enc(add_diffusion_noise(px, 500))[0], {})
-        for grid, options in [
-            ((2, 3), ["air", "multair"]),
-            ((3, 4), ["air12", "paper"]),
-        ]:
-            if not set(options) & set(a.methods):
-                continue
-            v = process_images_patches([im], ip, SimpleNamespace(patch_grid=grid))
-            views = enc(v)
-            for method in options:
-                if method in a.methods:
-                    vals[method] = (paper_pick if method == "paper" else pick)(z, views)
+        if "air" in a.methods:
+            v = process_images_patches([im], ip, SimpleNamespace(patch_grid=GRID))
+            fused, info = select_patches(z, enc(v), tau=a.ot_tau)
+            vals["air"] = (fused, {"patch": info})
         return z, vals
 
     def generate(x, cap, neg=None):
@@ -359,10 +304,10 @@ def run(a):
         return ret
 
     dest = Path(a.out)
-    dest.mkdir(exist_ok=True)
+    dest.mkdir(parents=True, exist_ok=True)
     files = {m: dest / (a.tag + "_" + m + ".jsonl") for m in a.methods}
     options = dest / (a.tag + ".config.json")
-    signature = dict(vars(a), settings=list(params[a.task]))
+    signature = dict(vars(a), selector=SELECTOR, settings=list(params[a.task]))
     if options.exists() and json.loads(options.read_text()) != signature:
         raise RuntimeError("Tag has a different configuration")
     if not options.exists() and any(f.exists() for f in files.values()):
@@ -462,6 +407,7 @@ if __name__ == "__main__":
     p.add_argument("--model", default=os.environ.get("MODEL", "models/llava-1.5-7b-hf"))
     p.add_argument("--images", default=os.environ.get("IMAGES", "images"))
     p.add_argument("--out", default="runs")
+    p.add_argument("--ot-tau", type=float, default=0.06)
     p.add_argument("--threshold", type=float, required=True)
     p.add_argument("--ratio", type=float, required=True)
     p.add_argument("--max-tokens", type=int)
@@ -469,8 +415,13 @@ if __name__ == "__main__":
     p.add_argument("--suppress", type=float, default=0.95)
     p.add_argument("--include-last", action="store_true")
     p.add_argument("--vision", choices=["sdpa", "eager"], default="sdpa")
-    p.add_argument("--prefill", choices=["causal", "legacy"], default="causal")
-    p.add_argument("--methods", nargs="+", default=["vanilla", "air"])
+    p.add_argument("--prefill", choices=["causal", "bidirectional"], default="causal")
+    p.add_argument(
+        "--methods",
+        nargs="+",
+        choices=["air", "vanilla", "memvr", "vcd", "visaug"],
+        default=["air"],
+    )
     p.add_argument("--tag", required=True)
     p.add_argument("--layers", nargs=2, type=int, required=True)
     p.add_argument("--persona", choices=["human", "user"])

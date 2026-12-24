@@ -14,8 +14,7 @@ from pathlib import Path
 
 
 OFFICIAL_URL = (
-    "https://opencompass.openxlab.space/utils/benchmarks/MMBench/"
-    "MMBench_DEV_EN.tsv"
+    "https://opencompass.openxlab.space/utils/benchmarks/MMBench/" "MMBench_DEV_EN.tsv"
 )
 EXPECTED_MD5 = "b6caf1133a01c6bb705cf753bb527ed8"
 ROOT = Path(__file__).resolve().parents[3]
@@ -42,12 +41,15 @@ def norm(value: str | None) -> str:
     return (value or "").replace("\r\n", "\n").replace("\r", "\n")
 
 
-def main(source: Path = ROOT / "raw") -> None:
+def main(
+    source: Path = ROOT / "raw",
+    output: Path = OUTPUT,
+    summary: Path = ROOT / "runs/metadata_provenance.txt",
+) -> None:
     csv.field_size_limit(32 << 20)
     OFFICIAL = source / "MMBench_DEV_EN.tsv"
     PRIMARY = source / "mmbench_dev_20230712.tsv"
-    SUMMARY = ROOT / "runs/metadata_provenance.txt"
-    SUMMARY.parent.mkdir(exist_ok=True)
+    summary.parent.mkdir(exist_ok=True, parents=True)
     if not OFFICIAL.exists():
         raise SystemExit(f"missing official TSV: {OFFICIAL}")
     if not PRIMARY.exists():
@@ -98,8 +100,10 @@ def main(source: Path = ROOT / "raw") -> None:
         "C_local_primary",
         "D_local_primary",
     ]
-    with OUTPUT.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=out_fields, delimiter="\t", lineterminator="\n")
+    with output.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(
+            f, fieldnames=out_fields, delimiter="\t", lineterminator="\n"
+        )
         writer.writeheader()
         for off in official_rows:
             idx = off["index"]
@@ -107,10 +111,16 @@ def main(source: Path = ROOT / "raw") -> None:
             prompt_diff = []
             if old is not None:
                 prompt_diff = [
-                    field for field in PROMPT_FIELDS if norm(off.get(field)) != norm(old.get(field))
+                    field
+                    for field in PROMPT_FIELDS
+                    if norm(off.get(field)) != norm(old.get(field))
                 ]
-            answer_match = old is not None and norm(off.get("answer")) == norm(old.get("answer"))
-            l2_match = old is not None and norm(off.get("l2-category")) == norm(old.get("l2-category"))
+            answer_match = old is not None and norm(off.get("answer")) == norm(
+                old.get("answer")
+            )
+            l2_match = old is not None and norm(off.get("l2-category")) == norm(
+                old.get("l2-category")
+            )
             writer.writerow(
                 {
                     "index": idx,
@@ -118,7 +128,9 @@ def main(source: Path = ROOT / "raw") -> None:
                     "answer_local_primary": old.get("answer", "") if old else "",
                     "answer_match": str(answer_match).lower(),
                     "l2_category_official": off.get("l2-category", ""),
-                    "l2_category_local_primary": old.get("l2-category", "") if old else "",
+                    "l2_category_local_primary": (
+                        old.get("l2-category", "") if old else ""
+                    ),
                     "l2_category_match": str(l2_match).lower(),
                     "prompt_match": str(old is not None and not prompt_diff).lower(),
                     "prompt_diff_fields": ",".join(prompt_diff),
@@ -149,21 +161,26 @@ def main(source: Path = ROOT / "raw") -> None:
     extra_ids = sorted(primary_ids - official_ids, key=lambda x: int(x))
     missing_ids = sorted(official_ids - primary_ids, key=lambda x: int(x))
     answer_mismatch = [
-        idx for idx in official_by_index
+        idx
+        for idx in official_by_index
         if idx in primary_by_index
-        and norm(official_by_index[idx].get("answer")) != norm(primary_by_index[idx].get("answer"))
+        and norm(official_by_index[idx].get("answer"))
+        != norm(primary_by_index[idx].get("answer"))
     ]
     l2_mismatch = [
-        idx for idx in official_by_index
+        idx
+        for idx in official_by_index
         if idx in primary_by_index
         and norm(official_by_index[idx].get("l2-category"))
         != norm(primary_by_index[idx].get("l2-category"))
     ]
     prompt_mismatch = [
-        idx for idx in official_by_index
+        idx
+        for idx in official_by_index
         if idx in primary_by_index
         and any(
-            norm(official_by_index[idx].get(field)) != norm(primary_by_index[idx].get(field))
+            norm(official_by_index[idx].get(field))
+            != norm(primary_by_index[idx].get(field))
             for field in PROMPT_FIELDS
         )
     ]
@@ -172,19 +189,19 @@ def main(source: Path = ROOT / "raw") -> None:
         for idx in official_by_index
         if idx in primary_by_index
     )
-    answer_mismatch_groups = {
-        int(idx) % 1_000_000 for idx in answer_mismatch
-    }
+    answer_mismatch_groups = {int(idx) % 1_000_000 for idx in answer_mismatch}
     extra_groups = sorted({int(idx) % 1_000_000 for idx in extra_ids})
     extra_group_counts = Counter(int(idx) % 1_000_000 for idx in extra_ids)
-    with SUMMARY.open("w", encoding="utf-8", newline="") as f:
+    with summary.open("w", encoding="utf-8", newline="") as f:
         f.write(f"official_url\t{OFFICIAL_URL}\n")
         f.write(f"official_local_path\t{OFFICIAL.name}\n")
         f.write("official_tsv_in_release\tfalse (metadata only)\n")
         f.write(f"official_md5\t{observed_md5}\n")
         f.write(f"official_rows\t{len(official_rows)}\n")
         f.write(f"official_unique_indexes\t{len(official_by_index)}\n")
-        f.write(f"official_unique_groups\t{len({int(x) % 1_000_000 for x in official_by_index})}\n")
+        f.write(
+            f"official_unique_groups\t{len({int(x) % 1_000_000 for x in official_by_index})}\n"
+        )
         f.write(f"primary_rows\t{len(primary_rows)}\n")
         f.write(f"primary_unique_indexes\t{len(primary_by_index)}\n")
         f.write(f"official_rows_absent_from_primary\t{len(missing_ids)}\n")
@@ -194,8 +211,7 @@ def main(source: Path = ROOT / "raw") -> None:
         f.write(
             "answer_transition_counts\t"
             + ",".join(
-                f"{key}:{answer_transitions[key]}"
-                for key in sorted(answer_transitions)
+                f"{key}:{answer_transitions[key]}" for key in sorted(answer_transitions)
             )
             + "\n"
         )
@@ -214,7 +230,9 @@ def main(source: Path = ROOT / "raw") -> None:
 
     print(f"official_rows={len(official_rows)}")
     print(f"primary_rows={len(primary_rows)}")
-    print(f"official_unique_groups={len({int(x) % 1_000_000 for x in official_by_index})}")
+    print(
+        f"official_unique_groups={len({int(x) % 1_000_000 for x in official_by_index})}"
+    )
     print(f"answer_mismatches={len(answer_mismatch)}")
     print(f"l2_category_mismatches={len(l2_mismatch)}")
     print(f"prompt_mismatches={len(prompt_mismatch)}")

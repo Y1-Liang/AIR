@@ -1,0 +1,79 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=15mm,top=13mm,bottom=13mm,headheight=14pt,headsep=11pt,footskip=21pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath,booktabs,array,graphicx,fancyhdr}
+\usepackage[table]{xcolor}
+\usepackage[hidelinks,pdftitle={AIR | Paper and reproduced results with task-specific OT thresholds}]{hyperref}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\textbf{AIR}\quad Look Carefully\enspace\textcolor{gray}{/}\enspace ICLR 2026}
+\fancyhead[R]{\small\itshape\sectionname}
+\fancyfoot[L]{\footnotesize\href{https://github.com/Y1-Liang/AIR}{github.com/Y1-Liang/AIR}}
+\fancyfoot[R]{\footnotesize\thepage}
+\setlength{\parindent}{0pt}\setlength{\tabcolsep}{6pt}
+\newcommand{\sectionname}{}
+\newcommand{\capline}[2]{\par{\large\textbf{#1}\quad #2}\par\vspace{6pt}}
+\newcommand{\nt}[1]{\par\vspace{5pt}{\small\color[gray]{.23}#1\par}}
+\newcommand{\sh}{\rowcolor[gray]{.925}}
+\newsavebox{\tabbox}
+\newenvironment{tb}[1]{\par\begin{lrbox}{\tabbox}\begin{tabular}{#1}\toprule}{\bottomrule\end{tabular}\end{lrbox}\noindent\makebox[\linewidth]{\ifdim\wd\tabbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\tabbox}}\else\usebox{\tabbox}\fi}\par}
+\begin{document}
+\thispagestyle{empty}
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{6pt}
+\capline{Table 1}{AIR on MS COCO with 12 crops and task-specific OT thresholds.}
+\begin{tb}{llccc}
+Model & AIR & CHAIR$_S$ $\downarrow$ & CHAIR$_I$ $\downarrow$ & BLEU $\uparrow$\\\midrule
+LLaVA-1.5-7B & Paper & 18.4 & 5.7 & 14.4\\
+\sh  & Reproduced & 18.6 & 5.6 & 14.4\\
+\midrule
+Qwen-VL-Chat & Paper & 18.6 & 5.9 & 13.6\\
+\sh  & Reproduced & 16.8 & 5.3 & 13.5\\
+\midrule
+GLM-4V-9B & Paper & 11.6 & 5.3 & 9.7\\
+\sh  & Reproduced & 11.6 & 5.3 & 9.7\\
+\end{tb}
+\vfill
+\capline{Table 2}{AIR on POPE with LLaVA-1.5-7B. Each split contains 3,000 questions.}
+\begin{tb}{llcccccc}
+& & \multicolumn{2}{c}{Random} & \multicolumn{2}{c}{Popular} & \multicolumn{2}{c}{Adversarial}\\\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Dataset & AIR & Accuracy $\uparrow$ & F1 $\uparrow$ & Accuracy $\uparrow$ & F1 $\uparrow$ & Accuracy $\uparrow$ & F1 $\uparrow$\\
+\midrule
+MS COCO & Paper & 89.0 & 88.2 & 87.1 & 86.4 & 83.9 & 83.6\\
+\sh  & Reproduced & 89.0 & 88.2 & 87.0 & 86.4 & 83.8 & 83.5\\
+\midrule
+A-OKVQA & Paper & 89.2 & 88.9 & 84.4 & 84.7 & 78.0 & 79.7\\
+\sh  & Reproduced & 89.3 & 89.0 & 84.6 & 84.9 & 78.1 & 79.8\\
+\midrule
+GQA & Paper & 89.7 & 89.5 & 83.0 & 83.8 & 80.4 & 81.7\\
+\sh  & Reproduced & 89.6 & 89.4 & 82.9 & 83.8 & 80.2 & 81.6\\
+\end{tb}
+\vfill
+\capline{Table 3}{AIR on MME and MMBench across three models.}
+{\setlength{\tabcolsep}{4.2pt}
+\begin{tb}{llccccccc}
+& & MME-Hall & \multicolumn{2}{c}{Object level} & \multicolumn{2}{c}{Attribute level} & Cognition & MMBench\\\cmidrule(lr){3-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-8}\cmidrule(lr){9-9}
+Model & AIR & Total $\uparrow$ & Existence $\uparrow$ & Count $\uparrow$ & Position $\uparrow$ & Color $\uparrow$ & Score $\uparrow$ & Acc. $\uparrow$\\\midrule
+LLaVA-1.5-7B & Paper & 638.3 & 190.0 & 155.0 & 123.3 & 170.0 & 372.5 & 64.7\\
+\sh  & Reproduced & 633.3 & 190.0 & 155.0 & 118.3 & 170.0 & 372.5 & 64.5\\
+\midrule
+Qwen-VL-Chat & Paper & 636.7 & 185.0 & 145.0 & 126.7 & 180.0 & 352.1 & 60.0\\
+\sh  & Reproduced & 621.7 & 180.0 & 135.0 & 131.7 & 175.0 & 378.2 & 59.5\\
+\midrule
+GLM-4V-9B & Paper & 703.3 & 200.0 & 173.3 & 151.7 & 178.3 & 479.6 & 81.3\\
+\sh  & Reproduced & 705.0 & 200.0 & 173.3 & 151.7 & 180.0 & 480.0 & 81.4\\
+\end{tb}}
+\vfill
+\capline{Table 5}{AIR on LLaVA-1.5-7B with different decoding layer ranges ($\tau=0.06$).}
+\begin{tb}{ccccccc}
+& \multicolumn{3}{c}{Paper} & \multicolumn{3}{c}{Reproduced}\\\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Layers & CHAIR$_S$ $\downarrow$ & CHAIR$_I$ $\downarrow$ & BLEU $\uparrow$ & CHAIR$_S$ $\downarrow$ & CHAIR$_I$ $\downarrow$ & BLEU $\uparrow$\\\midrule
+16--32 & 19.6 & 6.0 & \textbf{14.5} & 18.6 & 5.6 & 14.4\\
+18--32 & 19.2 & 6.0 & 14.4 & \textbf{17.8} & 5.7 & 14.4\\
+20--32 & 19.0 & \textbf{5.5} & 14.4 & 18.4 & \textbf{5.4} & 14.4\\
+22--32 & 19.4 & 5.8 & \textbf{14.5} & 18.4 & \textbf{5.4} & 14.4\\
+24--32 & 18.8 & 6.0 & 14.4 & 19.6 & 5.8 & 14.3\\
+\sh 26--32 & \textbf{18.4} & 5.7 & 14.4 & 18.6 & 5.6 & 14.4\\
+28--32 & 19.4 & 5.7 & \textbf{14.5} & 20.2 & 5.9 & \textbf{14.5}\\
+30--32 & 22.0 & 6.7 & \textbf{14.5} & 22.0 & 6.7 & 14.4\\
+\end{tb}
+\end{document}

@@ -1,4 +1,4 @@
-"""Table 1 and 3 reproduction on the original Qwen-VL-Chat and GLM-4V-9B."""
+"""AIR and baseline evaluation on the original Qwen-VL-Chat and GLM-4V-9B."""
 
 import argparse, collections, gc, hashlib, json, os, time, shlex
 from datetime import datetime
@@ -11,8 +11,12 @@ from additional.mmbench_audit.release1164.evaluate_release1164 import evaluate_r
 
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ["chair", "mme", "mmbench"]
+POPE = ["coco", "aokvqa", "gqa"]
 TARGETS = {
     "qwen": {
+        "coco": [84.7, 82.1, 84.2, 81.6, 83.2, 80.6],
+        "aokvqa": [86.8, 85.3, 86.8, 85.3, 81.7, 80.7],
+        "gqa": [86.5, 84.7, 85.3, 83.6, 82.4, 81.0],
         "chair": [18.6, 5.9],
         "mme": [636.7, 185, 145, 126.7, 180, 352.1],
         "mmbench": [60.0],
@@ -38,6 +42,16 @@ def inputs(task, c):
                 Path("data/shuffled_img_files.txt").read_text().splitlines()
             )
         ]
+    if task in POPE:
+        return [
+            dict(
+                x,
+                id=i,
+                image="pope/" + x["image"],
+                text=x["text"] + " Please just answer yes or no.",
+            )
+            for i, x in enumerate(read("data/" + task + ".jsonl"))
+        ]
     return [
         dict(x, id=i, image=task + "/" + x["image"])
         for i, x in enumerate(read("data/" + task + ".jsonl"))
@@ -52,14 +66,18 @@ def reported_metrics(m, rows):
     return vector(m)
 
 
-def evaluate(model, task, method, files, output):
+def evaluate(model, task, method, files, output, cap=None):
     m = score(task, files)
     rows = [r for p in files for r in read(p)]
     m["model"] = model
     m["method"] = method
     m["measured"] = reported_metrics(m, rows)
     if method == "air":
-        m["paper"] = TARGETS[model][task]
+        m["paper"] = (
+            [5.8, 2.8]
+            if (model, task, cap) == ("qwen", "chair", 32)
+            else TARGETS[model][task]
+        )
         m["delta"] = [x - y for x, y in zip(m["measured"], m["paper"])]
         m["mae"] = sum(abs(x) for x in m["delta"]) / len(m["delta"])
     m["sha256"] = [hashlib.sha256(p.read_bytes()).hexdigest() for p in files]
@@ -74,6 +92,7 @@ def evaluate(model, task, method, files, output):
 
 
 def infer(a, task, c, root, out, engine):
+    from air_utils import SELECTOR
     from PIL import Image
     import torch
 
@@ -101,6 +120,7 @@ def infer(a, task, c, root, out, engine):
         shards=a.shards,
         methods=a.methods,
         action=a.action,
+        selector=SELECTOR,
     )
     if getattr(a, "partition_batches", False):
         conf["partition"] = "batch"
@@ -126,8 +146,9 @@ def infer(a, task, c, root, out, engine):
         buckets = collections.defaultdict(list)
         for p in part:
             for q in grouped[p]:
-                if a.model == "qwen" and task == "mme":
-                    tok = engine.prompt(q["text"], c.get("template", "raw"))
+                if a.model == "qwen" and (task == "mme" or task in POPE):
+                    text = q["text"]
+                    tok = engine.prompt(text, c.get("template", "raw"))
                 else:
                     tok = engine.prompt(q["text"])
                 buckets[len(tok)].append((p, tok, q))
@@ -167,7 +188,7 @@ def infer(a, task, c, root, out, engine):
             )
     elif a.shards == 1:
         for m, f in files.items():
-            evaluate(a.model, task, m, [f], f.with_suffix(".metrics.json"))
+            evaluate(a.model, task, m, [f], f.with_suffix(".metrics.json"), c["cap"])
     print("COMPLETE", a.model, task, flush=True)
 
 
@@ -175,7 +196,7 @@ def main():
     os.chdir(ROOT)
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("model", choices=list(MODELS))
-    p.add_argument("task", choices=TASKS + ["all"])
+    p.add_argument("task", choices=TASKS + POPE + ["pope", "all"])
     p.add_argument(
         "--action",
         choices=["run", "commands", "verify", "smoke", "score", "merge"],
@@ -193,29 +214,35 @@ def main():
     p.add_argument("--images", type=Path, default=Path(os.getenv("IMAGES", "images")))
     p.add_argument("--preset", type=Path, default=Path("additional/presets.json"))
     p.add_argument("--out", type=Path)
+    p.add_argument("--ot-tau", type=float)
     p.add_argument("--layers", type=int, nargs=2)
     for k in ["ratio", "threshold", "enhance", "suppress"]:
         p.add_argument("--" + k, type=float)
     for k in ["batch", "vision-batch", "cap"]:
         p.add_argument("--" + k, type=int)
-    p.add_argument("--rule", choices=["add", "multiply", "paper"])
+    p.add_argument("--rule", choices=["add", "multiply"])
     p.add_argument("--dtype", choices=["bfloat16", "float16"])
     p.add_argument("--prompt")
-    p.add_argument("--template", choices=["raw", "list"], help="Qwen MME image prefix")
+    p.add_argument("--template", choices=["raw", "list"], help="Qwen image prefix")
     p.add_argument("--shards", type=int, default=1)
     p.add_argument("--shard", type=int, default=0)
     p.add_argument(
-        "--partition-batches", action="store_true",
+        "--partition-batches",
+        action="store_true",
         help="Assign complete mini-batches to shards, preserving single-GPU grouping",
     )
     a = p.parse_args()
-    if a.template and (a.model != "qwen" or a.task not in ("mme", "all")):
-        p.error("--template only applies to Qwen MME")
+    if a.model != "qwen" and (a.task in POPE + ["pope"] or a.template):
+        p.error("POPE and --template are Qwen options")
+    if a.template and a.task not in ["mme", "all", "pope"] + POPE:
+        p.error("--template only applies to MME and POPE")
+    if a.action == "score" and a.out is None:
+        p.error("Supply the original --out directory to rescore predictions")
     if a.shards < 1 or not 0 <= a.shard < a.shards:
         p.error("Invalid shard")
     if a.action == "merge" and not a.out:
         p.error("Set --out to the directory containing the parts")
-    tasks = TASKS if a.task == "all" else [a.task]
+    tasks = TASKS if a.task == "all" else POPE if a.task == "pope" else [a.task]
     root = (a.models / MODELS[a.model].split("/")[1]).resolve()
     out = a.out or Path("runs") / (
         "extra-" + a.model + "-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f")
@@ -225,7 +252,8 @@ def main():
     print("Outputs", out, flush=True)
     presets = json.loads(a.preset.read_text(encoding="utf8"))[a.model]
     if a.model == "qwen":
-        presets["mme"].setdefault("template", "raw")
+        if "mme" in presets:
+            presets["mme"].setdefault("template", "raw")
     if a.action in ["verify", "smoke", "run"]:
         verify_images(a.images, tasks)
         verify(a.model, root)
@@ -236,6 +264,7 @@ def main():
     summary = {}
     for t in tasks:
         c = presets[t].copy()
+        c.setdefault("ot_tau", 0.06)
         if a.layers:
             c["lo"], c["hi"] = a.layers
         for key in list(c):
@@ -244,17 +273,10 @@ def main():
                 c[key] = v
         if (
             not 0 <= c["lo"] < c["hi"] <= (31 if a.model == "qwen" else 39)
+            or not 0 <= c["ot_tau"] <= 2
             or min(c["batch"], c["vision_batch"], c["cap"]) < 1
         ):
             p.error("Invalid parameters")
-        if (
-            c["rule"] == "paper"
-            and "visaug" in a.methods
-            and a.action not in ("score", "merge")
-        ):
-            p.error(
-                "The paper selection variant has no attention bias. For visaug use --preset additional/base.json"
-            )
         if a.action == "commands":
             cmd = [
                 "bash",
@@ -314,9 +336,9 @@ def main():
                         "".join(json.dumps(r) + "\n" for r in rows), encoding="utf8"
                     )
                 else:
-                    f = Path("additional/evidence") / (name + ".jsonl")
+                    f = out / (name + ".jsonl")
                 summary[name] = evaluate(
-                    a.model, t, m, [f], out / (name + ".metrics.json")
+                    a.model, t, m, [f], out / (name + ".metrics.json"), c["cap"]
                 )
         else:
             import torch

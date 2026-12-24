@@ -8,7 +8,7 @@ import torch.nn.functional as F
 from torchvision import transforms
 from PIL import Image
 from additional.weights import verify
-from air_utils import filter_tokens, get_entropy_weight, optimal_transport
+from air_utils import GRID, select_patches
 
 
 def load_modules(key, root):
@@ -79,7 +79,8 @@ def load_modules(key, root):
     return cls, tok, prompt, stops
 
 
-def split(im, rows=2, cols=3):
+def split(im):
+    rows, cols = GRID
     w, h = im.size
     xs = [round(w * i / cols) for i in range(cols + 1)]
     ys = [round(h * i / rows) for i in range(rows + 1)]
@@ -90,44 +91,6 @@ def split(im, rows=2, cols=3):
         for i in range(rows)
         for j in range(cols)
     ]
-
-
-def choose(original, views):
-    orig = filter_tokens(original.float())
-    aug = torch.stack([filter_tokens(v.float()) for v in views])
-    s = 100 * F.normalize(orig, dim=-1) @ F.normalize(aug.flatten(0, 1), dim=-1).T
-    s = s.reshape(100, -1, 100).permute(0, 2, 1).contiguous().float()
-    iw, tw = get_entropy_weight(s)
-    ot, _ = optimal_transport(s, 100.0, iw, tw.float())
-    k = int(ot.argmax())
-    return aug[k].to(original.dtype), k
-
-
-def paper_selection(original, views):
-    """Equations 7–13. Retain the reduced original if no patch passes."""
-    x = original.float()
-    ids = torch.linalg.vector_norm(x - x.mean(0), dim=-1).topk(100).indices
-    reduced = x[ids]
-    cost = (
-        1
-        - F.normalize(reduced, dim=-1)
-        @ F.normalize(views.float(), dim=-1).transpose(1, 2)
-    ).clamp_min(0)
-    kernel = (-cost / 0.05).exp()
-    v = torch.ones_like(kernel[:, 0, :])
-    for _ in range(50):
-        u = (1 / cost.shape[1]) / (kernel @ v.unsqueeze(-1)).squeeze(-1).clamp_min(
-            1e-30
-        )
-        v = (1 / cost.shape[2]) / (kernel.transpose(1, 2) @ u.unsqueeze(-1)).squeeze(
-            -1
-        ).clamp_min(1e-30)
-    distances = (kernel * u.unsqueeze(-1) * v.unsqueeze(1) * cost).sum((1, 2))
-    if not distances.isfinite().all():
-        raise ValueError("Nonfinite OT distance")
-    keep = (distances <= 0.06).nonzero().flatten()
-    z = torch.cat((original[ids], views[keep].flatten(0, 1)))
-    return z, dict(kept=keep.tolist(), distances=distances.tolist())
 
 
 class Engine:
@@ -189,11 +152,7 @@ class Engine:
 
     def enabled(self, i):
         c = self.cfg
-        return (
-            c["rule"] != "paper"
-            and c["method"] in ["air", "visaug"]
-            and c["lo"] < i < c["hi"]
-        )
+        return c["method"] in ["air", "visaug"] and c["lo"] < i < c["hi"]
 
     def bias(self, s, q, k):
         c = self.cfg
@@ -283,18 +242,13 @@ class Engine:
                 for j in which:
                     p = self.paths[j]
                     if p not in self.selected:
-                        if c["rule"] == "paper":
-                            views = self.encode(split(self.images[p], 3, 4))
-                            self.selected[p] = paper_selection(self.original[j], views)
-                        else:
-                            views = self.encode(split(self.images[p]))
-                            self.selected[p] = choose(self.original[j], views)
+                        views = self.encode(split(self.images[p]))
+                        self.selected[p] = select_patches(
+                            self.original[j], views, tau=c.get("ot_tau", 0.06)
+                        )
                 items = [self.selected[self.paths[j]][0] for j in which]
-                if c["rule"] == "paper":
-                    z = torch.nn.utils.rnn.pad_sequence(items, batch_first=True)
-                else:
-                    z = torch.stack(items)
-            if c["method"] == "air" and c["rule"] == "paper":
+                z = torch.nn.utils.rnn.pad_sequence(items, batch_first=True)
+            if c["method"] == "air":
                 scale = (
                     torch.stack([t.abs().mean() for t in items])
                     .view(-1, 1, 1)
@@ -403,7 +357,7 @@ class Engine:
                 contrast = (2 * pos - neg).masked_fill(
                     pos < pos.amax(-1, keepdim=True) + math.log(0.2), -torch.inf
                 )
-                nxt = torch.multinomial(contrast.softmax(-1), 1).squeeze(1)
+                nxt = contrast.argmax(-1)
             else:
                 nxt = logits.argmax(-1)
             answers.append(nxt)

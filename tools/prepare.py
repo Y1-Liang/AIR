@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import sys
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -44,6 +45,39 @@ def save(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("xb") as out:
         out.write(content)
+
+
+def save_image(path, source, *, link=False):
+    """Materialize one image without replacing a user-owned file.
+
+    Hard links are useful when the raw benchmark and the checkout share a
+    filesystem: they avoid a second copy of COCO/GQA.  Cross-device links are
+    common (for example, a mounted dataset and a local checkout), so the
+    operation falls back to the existing byte-checked writer with an explicit
+    diagnostic.
+    """
+
+    if path.exists():
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if link:
+        try:
+            os.link(source, path)
+            return
+        except OSError as exc:
+            print(
+                f"Cannot hard-link {source} -> {path} ({exc}); copying",
+                file=sys.stderr,
+            )
+    save(path, source.read_bytes())
+
+
+def digest_file(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(4 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def chair(src):
@@ -128,10 +162,16 @@ def mmbench(src, images, text_only):
             yield dict(
                 question_id=int(r["index"]), image=image, label=r["answer"], text=text
             )
-    generate_metadata.main(src)
+    # ``generate_metadata`` historically writes its output in place.  Generate
+    # into a temporary directory first so a repeated preparation cannot
+    # silently replace a metadata file supplied by a previous run.
+    with TemporaryDirectory(prefix="air-mmbench-") as tmp:
+        temp = Path(tmp)
+        generate_metadata.main(src, temp / "metadata.tsv", temp / "provenance.txt")
+        save(generate_metadata.OUTPUT, (temp / "metadata.tsv").read_bytes())
 
 
-def images_for(task, src, images):
+def images_for(task, src, images, *, link_images=False):
     for line in Path("data/images.sha256").read_text(encoding="utf8").splitlines():
         digest, name = line.split("  ", 1)
         p = Path(name)
@@ -148,11 +188,50 @@ def images_for(task, src, images):
             source = src / "wild/images" / p.name
         else:
             source = src / "MME/MME_Benchmark_release_version" / p.relative_to("mme")
-        data = source.read_bytes()
-        if hashlib.sha256(data).hexdigest() != digest:
-            raise ValueError(f"Image mismatch: {source}")
-        save(target, data)
+        if link_images:
+            # MMBench images are decoded from the TSV and have no source path
+            # to link.  Other tasks use the original benchmark file.
+            if digest_file(source) != digest:
+                raise ValueError(f"Image mismatch: {source}")
+            save_image(target, source, link=True)
+        else:
+            data = source.read_bytes()
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError(f"Image mismatch: {source}")
+            save(target, data)
     verify_images(images, [task])
+
+
+def prepare_tasks(tasks, src, images, *, text_only=False, link_images=False):
+    """Prepare a selected task set from one raw benchmark root.
+
+    This function is intentionally usable by ``setup_paths.py`` as well as
+    the command-line entry point.  All output paths stay under the checkout,
+    while ``images`` may be an external directory.
+    """
+
+    os.chdir(ROOT)
+    src = Path(src).resolve()
+    images = Path(images).resolve()
+    for task in tasks:
+        if task == "chair":
+            chair(src)
+        else:
+            if task == "mme":
+                rows = list(mme(src))
+            elif task == "mmbench":
+                rows = list(mmbench(src, images, text_only))
+            elif task == "wild":
+                rows = read(src / "wild/questions.jsonl")
+            else:
+                rows = list(pope(src, task))
+            check(task, rows)
+            save(
+                Path("data") / (task + ".jsonl"),
+                "".join(json.dumps(x) + "\n" for x in rows).encode(),
+            )
+        if not text_only:
+            images_for(task, src, images, link_images=link_images)
 
 
 def main():
@@ -165,28 +244,21 @@ def main():
     p.add_argument(
         "--text-only", action="store_true", help="Skip image copying and checks"
     )
+    p.add_argument(
+        "--link-images",
+        action="store_true",
+        help="Hard-link raw images when possible, falling back to a checked copy",
+    )
     a = p.parse_args()
     src, images = a.source.resolve(), a.images.resolve()
-    os.chdir(ROOT)
-    for task in TASKS if "all" in a.tasks else a.tasks:
-        if task == "chair":
-            chair(src)
-        else:
-            if task == "mme":
-                rows = list(mme(src))
-            elif task == "mmbench":
-                rows = list(mmbench(src, images, a.text_only))
-            elif task == "wild":
-                rows = read(src / "wild/questions.jsonl")
-            else:
-                rows = list(pope(src, task))
-            check(task, rows)
-            save(
-                Path("data") / (task + ".jsonl"),
-                "".join(json.dumps(x) + "\n" for x in rows).encode(),
-            )
-        if not a.text_only:
-            images_for(task, src, images)
+    tasks = TASKS if "all" in a.tasks else a.tasks
+    prepare_tasks(
+        tasks,
+        src,
+        images,
+        text_only=a.text_only,
+        link_images=a.link_images,
+    )
 
 
 if __name__ == "__main__":

@@ -1,18 +1,16 @@
-</div>
+# AIR
 
-This is the official code repository for [*Look Carefully*](https://proceedings.iclr.cc/paper_files/paper/2026/hash/83749a89d03df30c66af88020e4c7892-Abstract-Conference.html). **AIR** (Adaptive Visual Reinforcement) helps multimodal language models ground their answers in image regions relevant to the current decoding step. It works at inference time without retraining the model.
+**[Look Carefully: Adaptive Visual Reinforcements in Multimodal Large Language Models for Hallucination Mitigation](https://proceedings.iclr.cc/paper_files/paper/2026/file/83749a89d03df30c66af88020e4c7892-Paper-Conference.pdf)**
 
-## How AIR works
+ICLR 2026 · [Proceedings](https://proceedings.iclr.cc/paper_files/paper/2026/hash/83749a89d03df30c66af88020e4c7892-Abstract-Conference.html) · [中文复现指南](docs/REPRODUCE.md)
 
-1. **Reduce visual redundancy.** AIR represents the full image and each local crop with a compact set of visual tokens selected by similarity to a prototype.
-2. **Select a region.** When the decoder is uncertain, AIR uses optimal transport to compare its hidden states with the candidate patches.
-3. **Reinforce the prediction.** AIR mixes visual information from the best-aligned patch into the next feed-forward layer. The selected region can change as the answer unfolds.
+This is the official implementation of AIR. AIR uses the model's decoding uncertainty to decide when to reinforce visual information. It works at inference time with LLaVA-1.5-7B, Qwen-VL-Chat and GLM-4V-9B.
 
-See [visual token selection](air_utils.py), [LLaVA decoding](generate.py) and [Qwen-VL and GLM-4V integration](additional/backend.py).
+[Tables 1, 2, 3 and 5](results/AIR-Main.pdf) · [Tables 8, 9 and 10](results/AIR-Appendix.pdf) · [All appendix methods (CSV)](results/appendix.csv) · [Data layout](docs/DATA.md) · [Evaluation protocol](METHODS.md)
 
 ## Quick start
 
-The experiments used Linux, Bash, Python 3.10, CUDA 12.4 and one A100 80 GB. The checkpoint download scripts require curl.
+We ran the experiments on Linux with Python 3.10, PyTorch 2.6, CUDA 12.4 and A100 80 GB GPUs. The commands below run sequentially on one GPU. Use a new output directory when changing a preset.
 
 ```bash
 git clone https://github.com/Y1-Liang/AIR.git
@@ -24,56 +22,58 @@ python -m pip install -r requirements.txt
 python -m nltk.downloader -d scoring/nltk_data punkt_tab averaged_perceptron_tagger_eng wordnet
 ```
 
-### Run LLaVA-1.5 on CHAIR
+### Set the paths once
 
-Start with the COCO 2014 validation images and annotations listed in the [data guide](docs/DATA.md). For this example, only the CHAIR inputs and LLaVA checkpoint are needed.
-
-```bash
-python tools/prepare.py chair --source raw
-python download_model.py
-bash run.sh chair --action verify
-CUDA_VISIBLE_DEVICES=0 bash run.sh chair --out runs/llava-chair
-```
-
-Read the scores in `runs/llava-chair/summary.json`. The [LLaVA configuration](configs/best.json) sets the layer bounds, entropy threshold, mixing ratio and decoding options for each task. On CHAIR, bounds `26 31` enable gating at layers 27 through 30 with zero-based indexing. See [layer conventions](METHODS.md).
-
-### Evaluate all three models
-
-Arrange the remaining [benchmark files](docs/DATA.md) under `raw/`. The three checkpoints require about 61 GB in total. Review the model code distributed with Qwen and GLM before loading their checkpoints.
+Use the [benchmark layout](docs/DATA.md) for either the original files or an already prepared dataset. `--model` points directly to the LLaVA-HF checkpoint. `--air-models` points to a directory containing `Qwen-VL-Chat/` and `glm-4v-9b/`. The model files must match the [LLaVA](configs/model.json), [Qwen](additional/Qwen-VL-Chat.json) and [GLM](additional/glm-4v-9b.json) manifests.
 
 ```bash
-python tools/prepare.py chair coco aokvqa gqa mme mmbench --source raw
-python download_model.py
-python -m additional.weights both
-bash reproduce.sh verify
-CUDA_VISIBLE_DEVICES=0 bash reproduce.sh smoke
-CUDA_VISIBLE_DEVICES=0 bash reproduce.sh run runs/paper
-```
+python tools/setup_paths.py \
+  --source /path/to/benchmarks \
+  --model /path/to/llava-1.5-7b-hf \
+  --air-models /path/to/models
 
-The full run executes six LLaVA evaluations and fifteen evaluations each for Qwen and GLM, including comparison methods. Results are written to `runs/paper/llava/summary.json` and `runs/paper/additional/report/tables.md`. Reuse an output directory to resume a matching run, or choose a new one for a fresh evaluation.
-
-### Run individual benchmarks
-
-Each command loads the corresponding [LLaVA](configs/best.json) or [Qwen and GLM](additional/presets.json) preset.
-
-```bash
 export CUDA_VISIBLE_DEVICES=0
-bash run.sh pope           # COCO, A-OKVQA and GQA
-bash run.sh mme
-bash run.sh mmbench
-bash extra.sh qwen mme
-bash extra.sh glm chair
+bash reproduce.sh verify
+bash reproduce.sh smoke
 ```
 
-Run `bash reproduce.sh commands` to inspect the expanded arguments. See the [LLaVA guide](docs/LLAVA.md) and [additional model guide](additional/README.md) for individual settings and baseline commands.
+The setup command checks the selected data, prepares annotations and writes local paths to the ignored `.runtime.env` file. The shell scripts read it automatically. `verify` checks image and weight hashes. `smoke` generates two answers per task. No source edits are needed. Model code is loaded from local checkpoints. Review it before use.
 
-### Check scores without a GPU
-
-With Python 3.10 or later, the following command checks 36 evaluation summaries against the included per-example scoring records and validates the six default Qwen and GLM AIR commands. It uses only the Python standard library and Bash. It does not regenerate predictions or rescore raw captions.
+### Reproduce the results
 
 ```bash
-bash reproduce.sh check
+bash reproduce.sh all runs/paper
+python tools/appendix_csv.py --input runs/paper/appendix/appendix.json --output runs/paper/appendix/comparison.csv
 ```
+
+This command writes [main metrics](results/main.json) to `runs/paper/main/main.json` and [appendix metrics](results/appendix.json) to `runs/paper/appendix/appendix.json`. The same 26–32 predictions feed Tables 1 and 5. Table 10 reads the AIR answers generated for Table 3. Each appendix table also runs the comparison methods shown in that table.
+
+| Scope | Command |
+|---|---|
+| Tables 1, 2, 3 and 5, AIR only | `bash reproduce.sh main runs/core` |
+| Table 8, 32-token CHAIR | `bash reproduce.sh table8 runs/t8` |
+| Table 9, Qwen POPE | `bash reproduce.sh table9 runs/t9` |
+| Table 10, MME | `bash reproduce.sh table10 runs/t10` |
+| Tables 8–10 together | `bash reproduce.sh appendix runs/appendix` |
+| Print effective inference arguments | `bash reproduce.sh commands` |
+| Check bundled scoring records without a GPU | `bash reproduce.sh check` |
+
+To run a single benchmark, choose its model and task. These commands use the same presets as the table scripts.
+
+```bash
+bash run.sh pope --out runs/llava-pope
+bash extra.sh qwen mme --out runs/qwen-mme
+bash extra.sh qwen pope --out runs/qwen-pope
+bash extra.sh glm chair --out runs/glm-chair
+```
+
+For a Qwen MME-only installation, supply `--tasks mme --air-models /path/to/models` to the setup command. Only the MME data and Qwen checkpoint are needed for that run. To run just the AIR rows of the appendix, use `python appendix.py appendix --air-only --out runs/air-appendix` in the activated environment.
+
+## Implementation and evaluation
+
+We retain the 100 original visual tokens farthest from their mean, compare 12 crops to those tokens using Sinkhorn optimal transport, and concatenate every qualifying crop. An entropy gate selects the decoding step and layer for injection. See [visual selection](air_utils.py), [LLaVA decoding](generate.py) and [Qwen and GLM decoding](additional/backend.py).
+
+The paper specifies an OT cutoff of 0.06. The [LLaVA](configs/best.json) and [Qwen and GLM](additional/presets.json) presets include task-specific cutoffs evaluated on the reported benchmarks. Pass `--ot-tau 0.06` to either single-benchmark command to use the paper cutoff. Treat these numbers as benchmark reproductions. See [evaluation details](METHODS.md) for the BLEU approximation, baseline implementations and MMBench label versions.
 
 ## Citation
 

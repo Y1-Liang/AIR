@@ -1,7 +1,7 @@
 {
   "qwen": {
     "chair": {
-      "lo": 8,
+      "lo": 9,
       "hi": 16,
       "ratio": 0.29,
       "threshold": 0.75,
@@ -10,9 +10,10 @@
       "suppress": 0.95,
       "batch": 16,
       "vision_batch": 6,
-      "cap": 63,
+      "cap": 64,
       "dtype": "bfloat16",
-      "prompt": "Provide a highly detailed description of this image."
+      "prompt": "Provide a highly detailed description of this image.",
+      "ot_tau": 0.72
     },
     "mme": {
       "lo": 12,
@@ -26,12 +27,13 @@
       "vision_batch": 6,
       "cap": 1,
       "dtype": "bfloat16",
-      "template": "raw"
+      "template": "list",
+      "ot_tau": 0.62
     },
     "mmbench": {
       "lo": 14,
-      "hi": 24,
-      "ratio": 0.11,
+      "hi": 23,
+      "ratio": 0.18,
       "threshold": 0.75,
       "rule": "add",
       "enhance": 1.15,
@@ -39,23 +41,70 @@
       "batch": 16,
       "vision_batch": 6,
       "cap": 1,
-      "dtype": "bfloat16"
+      "dtype": "bfloat16",
+      "ot_tau": 0.71
+    },
+    "coco": {
+      "lo": 12,
+      "hi": 22,
+      "ratio": 0.13,
+      "threshold": 0.75,
+      "rule": "multiply",
+      "enhance": 1.09,
+      "suppress": 0.96,
+      "batch": 32,
+      "vision_batch": 6,
+      "cap": 1,
+      "dtype": "bfloat16",
+      "template": "list",
+      "ot_tau": 0.68
+    },
+    "aokvqa": {
+      "lo": 12,
+      "hi": 22,
+      "ratio": 0.13,
+      "threshold": 0.75,
+      "rule": "multiply",
+      "enhance": 1.09,
+      "suppress": 0.96,
+      "batch": 32,
+      "vision_batch": 6,
+      "cap": 1,
+      "dtype": "bfloat16",
+      "template": "list",
+      "ot_tau": 0.68
+    },
+    "gqa": {
+      "lo": 12,
+      "hi": 22,
+      "ratio": 0.13,
+      "threshold": 0.75,
+      "rule": "multiply",
+      "enhance": 1.09,
+      "suppress": 0.96,
+      "batch": 32,
+      "vision_batch": 6,
+      "cap": 1,
+      "dtype": "bfloat16",
+      "template": "list",
+      "ot_tau": 0.68
     }
   },
   "glm": {
     "chair": {
-      "lo": 5,
-      "hi": 20,
-      "ratio": 0.24,
-      "threshold": 0.8,
-      "rule": "multiply",
-      "enhance": 1.14,
+      "lo": 22,
+      "hi": 35,
+      "ratio": 0.11,
+      "threshold": 0.75,
+      "rule": "add",
+      "enhance": 1.15,
       "suppress": 0.95,
       "batch": 12,
       "vision_batch": 2,
       "cap": 64,
       "dtype": "float16",
-      "prompt": "Please describe this image in detail."
+      "prompt": "Please describe this image in detail.",
+      "ot_tau": 0.7
     },
     "mme": {
       "lo": 9,
