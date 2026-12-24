@@ -1,12 +1,10 @@
 <div align="center">
 
-# AIR · Look Carefully
+# AIR 
 
-**Adaptive Visual Reinforcements in Multimodal Large Language Models for Hallucination Mitigation**
+**Look Carefully: Adaptive Visual Reinforcements in Multimodal Large Language Models for Hallucination Mitigation**
 
 **ICLR 2026**
-
-Xingyu Zhu · Kesen Zhao · Liang Yi · Shuo Wang · Zhicai Wang · Beier Zhu · Hanwang Zhang · Xiangnan He
 
 [Paper](https://proceedings.iclr.cc/paper_files/paper/2026/file/83749a89d03df30c66af88020e4c7892-Paper-Conference.pdf) · [ICLR Proceedings](https://proceedings.iclr.cc/paper_files/paper/2026/hash/83749a89d03df30c66af88020e4c7892-Abstract-Conference.html) · [Quick start](#quick-start) · [Results](#results) · [Citation](#citation) · [中文指南](docs/REPRODUCE.md)
 
@@ -79,19 +77,6 @@ bash extra.sh glm chair
 
 Run `bash reproduce.sh commands` to inspect the expanded arguments. See the [LLaVA guide](docs/LLAVA.md), [additional model guide](additional/README.md) and [alternative configurations](additional/FOCUS.md) for individual settings and baseline commands.
 
-## Results
-
-Each cell shows **paper → measured with the released presets**. Lower CHAIR scores indicate fewer hallucinations. Higher MME and MMBench scores indicate better performance.
-
-| Model | CHAIRs ↓ | CHAIRi ↓ | MME Hall ↑ | MME cognition ↑ | MMBench ↑ |
-|---|---:|---:|---:|---:|---:|
-| LLaVA-1.5-7B | 18.4 → 18.40 | 5.7 → 5.73 | 638.3 → 633.33 | 372.5 → 372.50 | 64.7 → 64.46 |
-| Qwen-VL-Chat | 18.6 → 18.80 | 5.9 → 5.87 | 636.7 → 626.67 | 352.1 → 370.36 | 60.0 → 59.02 |
-| GLM-4V-9B | 11.6 → 11.00 | 5.3 → 4.97 | 703.3 → 703.33 | 479.6 → 482.14 | 81.3 → 81.36 |
-
-LLaVA POPE macro accuracy / F1 across all nine splits is **84.91 / 85.10** on 27,000 questions. The paper reports 84.97 / 85.17. See [all nine splits](docs/LLAVA.md).
-
-CHAIR uses 500 images and MME uses 2,374 questions. MMBench uses 4,377 prompts with circular evaluation over 1,176 groups for LLaVA and 1,164 groups for Qwen and GLM. See the [MMBench version notes](additional/mmbench_audit/release1164/README.md) and [baseline comparisons](additional/evidence/tables.md).
 
 **Preset selection.** The released configurations were calibrated on benchmark results. Qwen MME maximizes the sum of Hall and cognition scores, and GLM CHAIR minimizes the sum of CHAIRs and CHAIRi. Other presets target the paper values. These runs do not establish gains on held-out data. The [LLaVA search](evidence/ranking.csv) and [Qwen and GLM search](additional/evidence/ranking.csv) record the evaluated candidates.
 
