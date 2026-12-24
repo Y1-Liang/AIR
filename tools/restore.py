@@ -9,9 +9,12 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def restore(archive, manifest):
+def restore(archive, manifest, *, skip_archives=False):
     with zipfile.ZipFile(archive) as source:
         members = [x.filename for x in source.infolist() if not x.is_dir()]
+        if skip_archives:
+            # Older local packages also contain optional tarballs. Never extract them.
+            members = [name for name in members if not name.endswith(".tgz")]
         if len(members) != len(manifest) or set(members) != set(manifest):
             raise ValueError(f"Archive contents differ from the manifest for {archive}")
         for name, expected in manifest.items():
@@ -44,6 +47,7 @@ if __name__ == "__main__":
         restore(
             args.evidence,
             json.loads((ROOT / "configs/local-evidence.json").read_text()),
+            skip_archives=True,
         )
     if args.images:
         pairs = (

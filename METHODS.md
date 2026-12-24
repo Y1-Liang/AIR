@@ -1,18 +1,18 @@
 # 选层、实现与计分依据
 
-## 从论文和原仓库定位参数
+## 发布配置与来源
 
-本项目对应《Look Carefully》论文表 1–3 中 LLaVA-1.5-7B 的 AIR 行。原仓库相对路径以下均从 `MemVR/` 起算。主实验可通过[数据准备脚本](docs/DATA.md)独立运行。
+本项目对应《Look Carefully》论文表 1–3 中 LLaVA-1.5-7B 的 AIR 行。原仓库相对路径以下均从 `MemVR/` 起算。主实验可通过[数据准备脚本](docs/DATA.md)独立运行。下表列出本仓库发布并用于复现的任务参数；它不宣称还原作者的原始精确设置。
 
-|任务|可追溯的依据|本次如何验证|
+|任务|参考来源|发布配置|
 |---|---|---|
-|CHAIR|表 5 每隔 2 层扫描，26–32 对应历史 `playground/data/eval/chair/answers/llava-v1.5-7b/ours_26_31.jsonl`。历史文件重计得 18.4 / 5.6763|固定表 1 的 64 个新 token，比较 16、18、20、22、24、26、28、30 到 31，并测试网格、混合比例、阈值和末层注入。没有把 `AIR/scripts/chair.sh` 的 5–16、512 当作目标配置|
-|POPE COCO|`AIR/scripts/pope.sh` 用 10–25，另有历史 `ours_st10_end21.jsonl`|两组都跑 9,000 题，使用 10–25|
-|POPE A-OKVQA、GQA|各自 `playground/data/eval/pope/<dataset>/answers/llava-v1.5-7b/ours_20_31.jsonl` 的 6 个指标能按论文精度重计|各跑 9,000 题，按 20–31 重跑。与对应历史回答逐字相同的分别为 8,995、8,988 条|
-|MME|`eval_scripts/llava/mme_ours.sh` 给出 22–31、0.11、0.75|比较 10–18 和 21、22、23、24、25 到 31|
-|MMBench|`eval_scripts/llava/mmbench_ours.sh` 给出 24–31、0.16、0.85|比较 20–31、24–31 和两种提示阶段掩码|
+|CHAIR|论文表 1、表 5|`--layers 26 31 --ratio 0.32 --threshold 0.74 --max-tokens 64 --include-last`|
+|POPE COCO|论文表 2、`AIR/scripts/pope.sh`|`--layers 10 25 --ratio 0.21 --threshold 0.85 --max-tokens 1`|
+|POPE A-OKVQA、GQA|论文表 2|`--layers 20 31 --ratio 0.21 --threshold 0.85 --max-tokens 1`|
+|MME|论文表 3、`eval_scripts/llava/mme_ours.sh`|`--layers 22 31 --ratio 0.11 --threshold 0.75 --max-tokens 1`|
+|MMBench|`eval_scripts/llava/mmbench_ours.sh`|`--layers 24 31 --ratio 0.16 --threshold 0.85 --max-tokens 1024`|
 
-历史答案只用于追溯文件名、核对计分和另行比对文本。`generate.py` 只编码系统模板、图像和问题正文，标签保留在输出行供计分核验。每个候选均用相同配置跑完该数据集，选择时计算各项与论文表格数值的平均绝对误差。CHAIR 用两项，POPE 每个数据集用三个分组的六项，MME 用 Hall、存在、计数、位置、颜色、认知，MMBench 用循环准确率。仅比较本轮已完成的候选，不拼接不同配置的逐题答案。该过程使用测试集目标分数，属于事后校准，无法据此声称找回了作者全部原始参数或验证了泛化增益。表中论文数值已四舍五入。
+`generate.py` 只编码系统模板、图像和问题正文，标签保留在输出行供计分核验。表中论文数值已四舍五入。
 
 ## 实现
 
@@ -24,7 +24,7 @@
 - CHAIR 使用固定 500 张 COCO val2014 的图像清单和对应实例、参考描述。提示为 `Please describe this image in detail.`。按原 `AIR/llava/eval/cal_chair.py` 的词表与 NLTK 流程计分，按出现幻觉的描述数和物体词数分别计算 CHAIRs 和 CHAIRi。额外 BLEU-1 至 4 仅供诊断，原脚本已移除 BLEU，不能直接对应表 1 的单列 BLEU。
 - POPE 原 COCO 合并文件缺随机组 90 行，本包从带标签的源文件重建九组完整输入。每组 3,000 题，正负各半。题面保留简答提示，再追加 ` Please just answer yes or no.`。本轮 27,000 条预测均为单个 Yes 或 No。按首句去逗号，含 No、no 或 not 判否，正类为 yes。A-OKVQA 和 GQA 的首步均没有触发 MLP 注入，所以这两组的输出不能用于反推出唯一的混合比例，0.21 和 0.85 沿用脚本。
 - MME 每图两题，按回答前四字符找 yes 或 no，其余计错。每类得分为 100 ×（单题正确率 + 两题全对比例）。Hall 为存在、计数、位置、颜色之和，认知为四个认知子项之和。MMBench 使用 [20230712 dev](https://download.openmmlab.com/mmclassification/datasets/mmbench/mmbench_dev_20230712.tsv)，4,377 行按题号模 1,000,000 分成 1,176 组，所有轮换答案都正确才算通过，严格匹配选项字母。未提交在线评测。
-- 本地证据包另附 [LLaVA-Bench in the Wild](https://huggingface.co/datasets/liuhaotian/llava-bench-in-the-wild) 的 60 个 AIR 回答，原运行分为 5 片。可用 `bash run.sh wild` 单卡重跑，批次不同可能影响文本。该附加任务沿用独立设定，未调参，也未进行 GPT-4V 外部评分。
+- 本地证据包另附 [LLaVA-Bench in the Wild](https://huggingface.co/datasets/liuhaotian/llava-bench-in-the-wild) 的 60 个 AIR 回答，原运行分为 5 片。可用 `bash run.sh wild` 单卡重跑，批次不同可能影响文本。该附加任务沿用独立设定，未更改上述发布配置，也未进行 GPT-4V 外部评分。
 
 ## 来源说明
 

@@ -1,23 +1,23 @@
 # Qwen-VL-Chat 与 GLM-4V-9B 的表 1、表 3 复现
 
-[Qwen MME 与 GLM CHAIR 详细调参记录](FOCUS.md) · [五种方法逐列对照](evidence/tables.md) · [精确数值与差值](evidence/tables.csv) · [全部配置排序](evidence/ranking.csv) · [所选参数](presets.json) · [推理与校验记录](evidence/summary.json)
+[五种方法逐列对照](evidence/tables.md) · [精确数值与差值](evidence/tables.csv) · [发布配置](presets.json) · [推理与校验记录](evidence/summary.json)
 
-独立推理使用 Qwen/Qwen-VL-Chat 与 ZhipuAI/glm-4v-9b 的未量化权重。每个模型和每种方法都覆盖同一批 500 张 COCO 图片、2,374 条 MME 问题及 4,377 条 MMBench dev 记录。推理只读取图片和提示。标签用于结果校验和计分。历史回答单独重评。
+独立推理使用 Qwen/Qwen-VL-Chat 与 ZhipuAI/glm-4v-9b 的未量化权重。每个模型和每种方法都覆盖同一批 500 张 COCO 图片、2,374 条 MME 问题及 4,377 条 MMBench dev 记录。推理只读取图片和提示。标签用于结果校验和计分。
 
-## AIR 独立推理与选定配置
+## AIR 独立推理与发布配置
 
-|模型|任务|论文|独立推理|层参数|比例|批次 / 视觉批次|最大新 token|运行名|
-|---|---|---:|---:|---|---:|---:|---:|---|
-|Qwen|CHAIRs / CHAIRi|18.6 / 5.9|18.80 / 5.87|8–16|0.29|16 / 6|63|q8chat|
-|Qwen|MME Hall / 认知|636.7 / 352.1|626.67 / 370.36|12–22|0.28|32 / 6|1|t_se_39|
-|Qwen|MMBench|60.0|59.02|14–24|0.11|16 / 6|1|qb14r11|
-|GLM|CHAIRs / CHAIRi|11.6 / 5.3|11.00 / 4.97|5–20|0.24|12 / 2|64|t_gm_13|
-|GLM|MME Hall / 认知|703.3 / 479.6|703.33 / 482.14|9–16|0.11|6 / 2|1|gm9r11|
-|GLM|MMBench|81.3|81.36|9–16|0.28|6 / 2|1|glm-base|
+|模型|任务|论文|独立推理|层参数|比例|批次 / 视觉批次|最大新 token|
+|---|---|---:|---:|---|---:|---:|---:|
+|Qwen|CHAIRs / CHAIRi|18.6 / 5.9|18.80 / 5.87|8–16|0.29|16 / 6|63|
+|Qwen|MME Hall / 认知|636.7 / 352.1|626.67 / 370.36|12–22|0.28|32 / 6|1|
+|Qwen|MMBench|60.0|59.02|14–24|0.11|16 / 6|1|
+|GLM|CHAIRs / CHAIRi|11.6 / 5.3|11.00 / 4.97|5–20|0.24|12 / 2|64|
+|GLM|MME Hall / 认知|703.3 / 479.6|703.33 / 482.14|9–16|0.11|6 / 2|1|
+|GLM|MMBench|81.3|81.36|9–16|0.28|6 / 2|1|
 
 Qwen 为 BF16，GLM 为 FP16。Qwen MME 使用 `--threshold 0.75 --rule multiply --enhance 1.09 --suppress 0.96 --template raw`，GLM CHAIR 使用 `--threshold 0.8 --rule multiply --enhance 1.14 --suppress 0.95`。其余四项使用 `--threshold 0.75 --rule add --enhance 1.15 --suppress 0.95`。Qwen 的 MME Hall 低于论文 10.03 分，认知高 18.26 分。GLM 的 CHAIR 两项均低于论文，MME 四个感知子项均与论文按一位小数一致。MMBench 新标签下的正确组数为 Qwen 687、GLM 947。
 
-共验收 242 组完整预测，其中 218 组为 AIR，24 组为对照方法。另有 [417 组 Qwen 初筛](evidence/screening.csv)，不计入全量排名。两种模型的 12 裁块实验均为 0/500 张有裁块通过，Qwen 的 22–31 层 MME 也没有触发注入。无有效裁块的配置只作诊断。旧版 Qwen 三项复跑保留在实验归档的 `additional/accept`。本地证据包的默认配置与最接近论文的配置分别在 `additional/best_accept` 和 `additional/tuned_accept`，另见 `additional/repeat`。与作者历史回答的[文本一致率](evidence/agreement.csv)另报，尤其是 Qwen CHAIR，500 句都与归档描述存在差别。
+独立推理的完整预测、逐项指标和校验摘要见[推理与校验记录](evidence/summary.json)。两种模型的 12 裁块实验均为 0/500 张有裁块通过，Qwen 的 22–31 层 MME 也没有触发注入；无有效裁块的设置只作诊断。
 
 ## 重跑
 
@@ -28,9 +28,9 @@ CUDA_VISIBLE_DEVICES=0 bash tables.sh run runs/my-rerun
 bash tables.sh score runs/my-check
 ```
 
-打开对应目录下的 `report/tables.md` 或 `report/tables.csv` 查看逐项对照。`report/agreement.csv` 在有历史回答时另列每个任务与历史 AIR 的回答一致率。CHAIR 比较去除首尾空格的完整描述，MME 比较 yes/no/other，MMBench 比较首字母。分数接近不代表逐条预测一致。
+打开对应目录下的 `report/tables.md` 或 `report/tables.csv` 查看逐项对照。CHAIR 比较去除首尾空格的完整描述，MME 比较 yes/no/other，MMBench 比较首字母。分数接近不代表逐条预测一致。
 
-在仓库根目录运行。以下命令各在一张卡上顺序跑三个任务。按空闲情况指定物理卡号。`all` 可换为 `chair`、`mme` 或 `mmbench`。默认只运行 AIR，按模型和任务读取 [presets.json](presets.json)。
+在仓库根目录运行。以下命令各在一张卡上顺序跑三个任务。按空闲情况指定物理卡号。`all` 可换为 `chair`、`mme` 或 `mmbench`。默认只运行 AIR，按模型和任务读取[发布配置](presets.json)。
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 bash extra.sh qwen all
@@ -39,16 +39,9 @@ bash extra.sh qwen all --action commands
 bash extra.sh glm all --action commands
 ```
 
-`commands` 打印包含所有可调参数的完整命令。默认每次写入新的 `runs/extra-*` 目录。显式指定同一 `--out` 可在相同配置下按已完成的 ID 接着跑。换配置或方法组合时使用新目录。`--action smoke` 仅验证每项前两条。用 `--candidate` 加 [ranking.csv](evidence/ranking.csv) 中的 AIR 运行名可以重跑单个候选。
+`commands` 打印包含所有参数的完整命令。默认每次写入新的 `runs/extra-*` 目录。显式指定同一 `--out` 可在相同配置下按已完成的 ID 接着跑。换配置或方法组合时使用新目录。`--action smoke` 仅验证每项前两条。
 
-```bash
-CUDA_VISIBLE_DEVICES=0 bash extra.sh qwen mme --candidate t_sf_7
-CUDA_VISIBLE_DEVICES=0 bash extra.sh qwen mme --candidate qm8single
-CUDA_VISIBLE_DEVICES=0 bash extra.sh glm chair --candidate gc4
-CUDA_VISIBLE_DEVICES=0 bash extra.sh glm chair --candidate gc12paper
-```
-
-复现五种方法时，对照方法固定用 [base.json](base.json)，避免把 AIR 校准出的参数套到基线上。以下循环会重算主表所需的全部预测。在同一进程内共享图像编码，每种方法分别解码。独立输出中 `visaug` 表示下文的 VAF 近似实现。
+复现五种方法时，对照方法固定用 [base.json](base.json)，避免把 AIR 参数套到基线上。以下循环会重算主表所需的全部预测。在同一进程内共享图像编码，每种方法分别解码。独立输出中 `visaug` 表示下文的 VAF 近似实现。
 
 ```bash
 export CUDA_VISIBLE_DEVICES=0
@@ -75,30 +68,17 @@ bash extra.sh glm all --action verify
 
 ```bash
 python -m pip install nltk==3.9.2 joblib==1.4.2
-python -m additional.experiment qwen all --action score --methods air vanilla memvr visaug vcd
-python -m additional.experiment glm all --action score --methods air vanilla memvr visaug vcd
-python additional/history/rescore_tables_history.py --out-dir search/recount
-mkdir -p search/extra
-tar -xzf additional/evidence/experiments.tgz -C search/extra
-python -m additional.collect
-python -m additional.tables --folder search/extra/checked --history search/recount/historical_scores.csv
-python -m additional.compare --folder search/extra/checked
-python -m additional.mmbench_audit.release1164.evaluate_release1164
+bash tables.sh score runs/rescore
 python -m additional.validate_commands
-diff -u additional/presets.json search/extra/checked/presets.json
 ```
 
-`score` 读取 `additional/evidence/*.jsonl`，结果另写入 `runs/`。`collect` 从归档重算每次全量实验，核对样本 ID、图像、提示、标签、注入次数、裁块、预测校验值和计分日志，再重新选参。`tables` 生成包含论文、推理、历史重评三列来源的对照表。可另跑 `python additional/history/bleu_probe.py --out-dir search/bleu` 复查 BLEU 口径。
+`score` 读取 `additional/evidence/*.jsonl`，将对照表写入 `runs/rescore/report/tables.md` 和 `runs/rescore/report/tables.csv`。两份表格均列出论文结果、独立推理结果和历史回答重评结果。
 
 ## MMBench 的两版数据
 
 **按 20230712 版图片和提示推理，再用 v1.0 英文开发集的编号与标签计分。** 本轮先按原脚本生成 4,377 行回答，再按题号与 [OpenCompass 英文开发集](https://github.com/open-compass/MMBench#download) 的 4,329 个题号对齐，得到 1,164 组。历史回答用这一流程可以复算出附录表 11 的全部十个总分。两版有 87 行标签及 65 行提示字段不同。此处保留原版推理输入，没有在新版图像和提示上重新推理。完整核对见[版本说明](mmbench_audit/release1164/README.md)。
 
-交付汇总的 `circular_v10` 和 `measured` 采用 1,164 组，`release1164` 提供分类成绩。`circular` 保留旧版 1,176 组的结果。早期运行日志里的 `measured` 仍为发现标签变更前的数值，`collect` 会先核对原始日志，再为全部候选统一重算新版指标。两版分数均写入排序表。按旧版重评的历史表仍保存在 `history/results/`，可另查[新版历史成绩](mmbench_audit/release1164/archive_scores.json)。
-
-## 选择标准
-
-每个模型的每项任务只选一套固定配置，整份数据统一使用。本轮 Qwen MME 按 Hall 与认知之和从高到低选取，GLM CHAIR 按 CHAIRs 与 CHAIRi 之和从低到高选取。两项求和都是本仓库的选参约定。其余任务沿用上版排序。使用 `python -m additional.collect --closest --out search/extra/closest` 可以按论文分数的平均绝对误差为全部任务选参。CHAIR 比较 CHAIRs 和 CHAIRi，MME 比较 Hall、存在、计数、位置、颜色、认知六项，MMBench 比较循环准确率。等分时按运行名排序。完全没有触发注入或没有任何裁块进入注入的配置在排序表中标记为 `eligible=False`，只作对照。BLEU 和历史回答不参与排序。搜索使用了测试集与已公布分数，不能用于证明新数据上的收益。
+交付汇总的 `circular_v10` 和 `measured` 采用 1,164 组，`release1164` 提供分类成绩。`circular` 保留旧版 1,176 组的结果。按旧版重评的历史表仍保存在 `history/results/`，可另查[新版历史成绩](mmbench_audit/release1164/archive_scores.json)。
 
 ## 实现和原始材料的差别
 

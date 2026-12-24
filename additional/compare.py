@@ -1,4 +1,4 @@
-"""Measure agreement with archived AIR answers after generation and preset selection."""
+"""Measure agreement with archived AIR answers after generation."""
 
 import argparse
 import csv

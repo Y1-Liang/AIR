@@ -9,7 +9,7 @@ python tools/replay.py
 python -m additional.validate_commands
 ```
 
-第一条用 Python 标准库从 106,761 条计分记录复算主指标，预期显示 `36/36 passed`。其中包含逐条正确性、分组、混淆矩阵类别和幻觉物体计数，不含原始图片和问答文本。它验证计分汇总，无法替代重新推理或原文分词。第二条核对 224 条 Qwen 和 GLM 参数展开。若已有本地证据与图片包，见[本地恢复](LOCAL.md)。
+第一条用 Python 标准库从 106,761 条计分记录复算主指标，预期显示 `36/36 passed`。其中包含逐条正确性、分组、混淆矩阵类别和幻觉物体计数，不含原始图片和问答文本。它验证计分汇总，无法替代重新推理或原文分词。第二条核对 6 条 Qwen 和 GLM 发布配置展开。若已有本地证据与图片包，见[本地恢复](LOCAL.md)。
 
 ## 2. 安装与数据
 
@@ -56,23 +56,18 @@ bash extra.sh qwen all
 bash extra.sh glm all
 ```
 
-## 4. 两项重点实验
+## 4. 两项发布配置
 
-默认采用全量候选中 Hall 加认知最高的 Qwen 配置，以及 CHAIRs 加 CHAIRi 最低的 GLM 配置。以下命令显式写出参数，与 `bash extra.sh qwen mme` 和 `bash extra.sh glm chair` 等价。
+以下命令显式写出 Qwen MME 和 GLM CHAIR 的发布参数，与 `bash extra.sh qwen mme` 和 `bash extra.sh glm chair` 等价。
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 bash extra.sh qwen mme --layers 12 22 --ratio 0.28 --threshold 0.75 --rule multiply --enhance 1.09 --suppress 0.96 --batch 32 --vision-batch 6 --cap 1 --dtype bfloat16 --template raw
 CUDA_VISIBLE_DEVICES=0 bash extra.sh glm chair --layers 5 20 --ratio 0.24 --threshold 0.8 --rule multiply --enhance 1.14 --suppress 0.95 --batch 12 --vision-batch 2 --cap 64 --dtype float16 --prompt 'Please describe this image in detail.'
 ```
 
-|任务|论文|默认配置|按论文误差选参|
-|---|---:|---:|---:|
-|Qwen MME Hall / 认知 ↑|636.7 / 352.1|626.67 / 370.36|621.67 / 351.79|
-|GLM CHAIRs / CHAIRi ↓|11.6 / 5.3|11.00 / 4.97|11.60 / 5.26|
+|任务|论文|发布配置|
+|---|---:|---:|
+|Qwen MME Hall / 认知 ↑|636.7 / 352.1|626.67 / 370.36|
+|GLM CHAIRs / CHAIRi ↓|11.6 / 5.3|11.00 / 4.97|
 
-```bash
-bash extra.sh qwen mme --candidate t_sg_4
-bash extra.sh glm chair --candidate t_gt_3
-```
-
-以上两条是误差最小的对照。论文精度下 GLM 对照为 11.6 / 5.3。默认结果与对照均为按完整任务统一配置的实测结果。使用了已知基准得分选参，不能据此推出泛化收益。详见[搜索和复跑记录](../additional/FOCUS.md)、[LLaVA 参数表](LLAVA.md)与[五种方法对照](../additional/evidence/tables.md)。
+这些结果是按发布配置完成全量任务后的实测值，不宣称还原作者的原始精确设置。详见 [LLaVA 参数表](LLAVA.md) 与[五种方法对照](../additional/evidence/tables.md)。

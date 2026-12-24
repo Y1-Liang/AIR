@@ -1,10 +1,10 @@
 """Run independent inference + scoring or re-score a supplied evidence set."""
 
-import argparse, csv, hashlib, json, os, shlex, subprocess, sys
+import argparse, hashlib, json, os, shlex, subprocess, sys
 from datetime import datetime
 from pathlib import Path
 from evaluate import score
-from rank import TARGETS, vector
+from benchmark_metrics import TARGETS, vector
 
 ROOT = Path(__file__).resolve().parent
 TASKS = ["chair", "coco", "aokvqa", "gqa", "mme", "mmbench"]
@@ -84,10 +84,6 @@ def main():
     p.add_argument("group", choices=list(GROUPS))
     p.add_argument("--preset", type=Path, default=Path("configs/best.json"))
     p.add_argument(
-        "--candidate",
-        help="Re-run a single trial by its run name in evidence/ranking.csv",
-    )
-    p.add_argument(
         "--action",
         choices=["run", "score", "commands", "verify", "smoke"],
         default="run",
@@ -107,28 +103,6 @@ def main():
     a = p.parse_args()
     tasks = GROUPS[a.group]
     configs = json.loads(a.preset.read_text())
-    if a.candidate:
-        if a.baseline or a.action == "score" or len(tasks) != 1:
-            p.error("--candidate requires a single task and fresh AIR inference")
-        with Path("evidence/ranking.csv").open(encoding="utf8") as f:
-            rows = [
-                r
-                for r in csv.DictReader(f)
-                if r["task"] == a.group and r["run"] == a.candidate
-            ]
-        if len(rows) != 1:
-            p.error("Unknown candidate for this task")
-        r = rows[0]
-        configs[a.group].update(
-            layers=[int(r["lo"]), int(r["hi"])],
-            method=r["method"],
-            batch=int(r["batch"]),
-            max_tokens=int(r["cap"]),
-            prefill=r["prefill"],
-            vision=r["vision"],
-            include_last=r["last"] == "True",
-            **{k: float(r[k]) for k in ("threshold", "ratio", "enhance", "suppress")},
-        )
     out = a.out or Path("runs") / (
         a.group + "-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     )

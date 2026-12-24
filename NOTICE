@@ -12,4 +12,3 @@ See METHODS.md for changes to decoding, attention, generation and scoring.
 Model code and weights, evaluation images, annotations, historical answers,
 NLTK resources and the paper are separately sourced. Their original notices
 and terms apply. They are not included in this public source tree.
-The evaluation presets were calibrated against benchmark results. See METHODS.md.

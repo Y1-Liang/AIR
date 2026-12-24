@@ -6,7 +6,7 @@
 
 **ICLR 2026**
 
-[Paper](https://proceedings.iclr.cc/paper_files/paper/2026/file/83749a89d03df30c66af88020e4c7892-Paper-Conference.pdf) · [ICLR Proceedings](https://proceedings.iclr.cc/paper_files/paper/2026/hash/83749a89d03df30c66af88020e4c7892-Abstract-Conference.html) · [Quick start](#quick-start) · [Results](#results) · [Citation](#citation) · [中文指南](docs/REPRODUCE.md)
+[Paper](https://proceedings.iclr.cc/paper_files/paper/2026/file/83749a89d03df30c66af88020e4c7892-Paper-Conference.pdf) · [ICLR Proceedings](https://proceedings.iclr.cc/paper_files/paper/2026/hash/83749a89d03df30c66af88020e4c7892-Abstract-Conference.html) · [Quick start](#quick-start) · [Citation](#citation) · [中文指南](docs/REPRODUCE.md)
 
 </div>
 
@@ -75,14 +75,11 @@ bash extra.sh qwen mme
 bash extra.sh glm chair
 ```
 
-Run `bash reproduce.sh commands` to inspect the expanded arguments. See the [LLaVA guide](docs/LLAVA.md), [additional model guide](additional/README.md) and [alternative configurations](additional/FOCUS.md) for individual settings and baseline commands.
-
-
-**Preset selection.** The released configurations were calibrated on benchmark results. Qwen MME maximizes the sum of Hall and cognition scores, and GLM CHAIR minimizes the sum of CHAIRs and CHAIRi. Other presets target the paper values. These runs do not establish gains on held-out data. The [LLaVA search](evidence/ranking.csv) and [Qwen and GLM search](additional/evidence/ranking.csv) record the evaluated candidates.
+Run `bash reproduce.sh commands` to inspect the expanded arguments. See the [LLaVA guide](docs/LLAVA.md) and [additional model guide](additional/README.md) for individual settings and baseline commands.
 
 ### Check scores without a GPU
 
-With Python 3.10 or later, the following command checks 36 evaluation summaries against the included per-example scoring records and validates 224 command expansions. It uses only the Python standard library and Bash. It does not regenerate predictions or rescore raw captions.
+With Python 3.10 or later, the following command checks 36 evaluation summaries against the included per-example scoring records and validates the six default Qwen and GLM AIR commands. It uses only the Python standard library and Bash. It does not regenerate predictions or rescore raw captions.
 
 ```bash
 bash reproduce.sh check

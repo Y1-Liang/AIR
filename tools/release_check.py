@@ -1,5 +1,4 @@
-"""Check links, public file inventory and the selected full-run records."""
-import csv
+"""Check links, public file inventory and benchmark configurations."""
 import json
 import re
 import subprocess
@@ -22,20 +21,19 @@ for name in sorted(paths):
             if target.as_posix() not in paths and (target / "README.md").as_posix() not in paths:
                 raise ValueError(f"Broken link in {name}: {link}")
 
-for sub, count in (("evidence", 66), ("additional/evidence", 242)):
-    d = root / sub
-    with (d / "ranking.csv").open(encoding="utf8") as f:
-        rows = list(csv.DictReader(f))
-    if len(rows) != count:
-        raise ValueError(f"Wrong candidate count in {d}")
-    choices = json.loads((d / "selected.json").read_text())
-    for task, selected in choices.items():
-        if sub == "evidence":
-            matches = [r for r in rows if r["task"] == task and r["run"] == selected + "_" + r["method"]]
-        else:
-            matches = [r for r in rows if r["run"] == selected and
-                       "_".join(r[k] for k in ("model", "task", "method")) == task
-                       and r["eligible"] == "True"]
-        if len(matches) != 1:
-            raise ValueError(f"Selection mismatch for {task} {selected}")
-print(f"Checked {len(paths)} public files, documentation links and selected runs.")
+def load(name):
+    return json.loads((root / name).read_text(encoding="utf8"))
+
+
+llava = load("configs/best.json")
+extra = load("additional/presets.json")
+scores = load("additional/evidence/summary.json")
+for task, record in load("evidence/summary.json").items():
+    if task not in llava or record["task"] != task:
+        raise ValueError(f"Missing or inconsistent LLaVA settings for {task}")
+for model in ("qwen", "glm"):
+    for task in ("chair", "mme", "mmbench"):
+        key = f"{model}_{task}_air"
+        if extra[model][task] != scores[key]["preset"]:
+            raise ValueError(f"Configuration mismatch for {key}")
+print(f"Checked {len(paths)} public files, documentation links and benchmark configurations.")

@@ -8,10 +8,9 @@
 python tools/restore.py --evidence ../AIR-local-evidence.zip
 python -m pip install nltk==3.9.2 joblib==1.4.2
 bash reproduce.sh score runs/rescore
-bash additional/check_focus.sh
 ```
 
-第一条恢复标注、NLTK 英文资源、预测、历史对照与搜索归档。`score` 从原始文本重新计分。`check_focus.sh` 复核分片、417 组初筛、242 组全量实验、选参和复跑文件。若还需从图片推理，再执行以下命令并按[复现指南](REPRODUCE.md)安装完整依赖和模型。
+第一条恢复标注、NLTK 英文资源、预测和计分所需文件。`score` 从原始文本重新计分。若还需从图片推理，再执行以下命令并按[复现指南](REPRODUCE.md)安装完整依赖和模型。
 
 ```bash
 python tools/restore.py --images ../AIR-images.zip

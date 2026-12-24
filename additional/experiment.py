@@ -1,12 +1,12 @@
 """Table 1 and 3 reproduction on the original Qwen-VL-Chat and GLM-4V-9B."""
 
-import argparse, collections, csv, gc, hashlib, json, os, time, shlex
+import argparse, collections, gc, hashlib, json, os, time, shlex
 from datetime import datetime
 from pathlib import Path
 from additional.weights import MODELS, verify
 from evaluate import score, read
 from run import verify_images
-from rank import vector
+from benchmark_metrics import vector
 from additional.mmbench_audit.release1164.evaluate_release1164 import evaluate_rows
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,7 +83,7 @@ def infer(a, task, c, root, out, engine):
     grouped = collections.defaultdict(list)
     for q in rows:
         grouped[q["image"]].append(q)
-    # Focused sweeps distribute entire mini-batches so the original batch
+    # Batch partitioning distributes entire mini-batches so the original batch
     # shapes and image order are identical to a single-device run.
     stride = c["batch"] if getattr(a, "partition_batches", False) else 1
     paths = [p for i, p in enumerate(grouped) if (i // stride) % a.shards == a.shard]
@@ -192,9 +192,6 @@ def main():
     )
     p.add_argument("--images", type=Path, default=Path(os.getenv("IMAGES", "images")))
     p.add_argument("--preset", type=Path, default=Path("additional/presets.json"))
-    p.add_argument(
-        "--candidate", help="AIR run name from additional/evidence/ranking.csv"
-    )
     p.add_argument("--out", type=Path)
     p.add_argument("--layers", type=int, nargs=2)
     for k in ["ratio", "threshold", "enhance", "suppress"]:
@@ -229,26 +226,6 @@ def main():
     presets = json.loads(a.preset.read_text(encoding="utf8"))[a.model]
     if a.model == "qwen":
         presets["mme"].setdefault("template", "raw")
-    if a.candidate:
-        if a.task == "all" or a.methods != ["air"] or a.action in ("score", "merge"):
-            p.error(
-                "Use --candidate for a single AIR task with run, commands, smoke or verify"
-            )
-        with Path("additional/evidence/ranking.csv").open(encoding="utf8") as f:
-            matches = [
-                r
-                for r in csv.DictReader(f)
-                if r["run"] == a.candidate
-                and r["model"] == a.model
-                and r["task"] == a.task
-                and r["method"] == "air"
-            ]
-        if len(matches) != 1:
-            p.error("Unknown or ambiguous candidate")
-        presets[a.task] = {
-            k: type(v)(matches[0][k] if k != "template" else matches[0].get(k, "raw"))
-            for k, v in presets[a.task].items()
-        }
     if a.action in ["verify", "smoke", "run"]:
         verify_images(a.images, tasks)
         verify(a.model, root)
