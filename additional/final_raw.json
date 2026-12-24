@@ -1,0 +1,15 @@
+{
+  "fa": {
+    "model": "qwen",
+    "settings": {
+      "batch": 32,
+      "cap": 3
+    },
+    "trials": {
+      "t_sc_50": {"lo": 8, "hi": 23, "ratio": 0.18, "threshold": 0.75, "rule": "add", "enhance": 1.2, "suppress": 0.8},
+      "t_sc_76": {"lo": 12, "hi": 20, "ratio": 0.18, "threshold": 0.75, "rule": "add", "enhance": 1.35, "suppress": 0.95},
+      "t_sb_45": {"lo": 8, "hi": 31, "ratio": 0.17, "threshold": 0.75, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_sb_26": {"lo": 8, "hi": 12, "ratio": 0.24, "threshold": 0.75, "rule": "multiply", "enhance": 1.2, "suppress": 0.95}
+    }
+  }
+}

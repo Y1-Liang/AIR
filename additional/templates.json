@@ -1,0 +1,44 @@
+{
+  "sd": {
+    "model": "qwen",
+    "settings": {
+      "batch": 32,
+      "cap": 1,
+      "template": "list"
+    },
+    "trials": {
+      "t_sd_1": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_2": {"lo": 9, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_3": {"lo": 8, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_4": {"lo": 12, "hi": 24, "ratio": 0.28, "threshold": 0.85, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_5": {"lo": 12, "hi": 20, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_6": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.35, "suppress": 0.85},
+      "t_sd_7": {"lo": 9, "hi": 20, "ratio": 0.23, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_8": {"lo": 8, "hi": 16, "ratio": 0.08, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_9": {"lo": 8, "hi": 16, "ratio": 0.15, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_10": {"lo": 8, "hi": 16, "ratio": 0.32, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_11": {"lo": 8, "hi": 16, "ratio": 0.39, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_12": {"lo": 8, "hi": 16, "ratio": 0.24, "threshold": 0.9, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_13": {"lo": 8, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "multiply", "enhance": 1.08, "suppress": 0.95},
+      "t_sd_14": {"lo": 5, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_15": {"lo": 6, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_16": {"lo": 7, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_17": {"lo": 9, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_18": {"lo": 10, "hi": 18, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_19": {"lo": 11, "hi": 20, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_20": {"lo": 13, "hi": 23, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_21": {"lo": 14, "hi": 24, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_22": {"lo": 15, "hi": 25, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_23": {"lo": 16, "hi": 26, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_24": {"lo": 8, "hi": 21, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_25": {"lo": 8, "hi": 28, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_26": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.05, "suppress": 0.98},
+      "t_sd_27": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.55, "suppress": 0.8},
+      "t_sd_28": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_29": {"lo": 10, "hi": 16, "ratio": 0.28, "threshold": 0.85, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_30": {"lo": 12, "hi": 20, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_sd_31": {"lo": 12, "hi": 24, "ratio": 0.29, "threshold": 0.9, "rule": "add", "enhance": 1.35, "suppress": 0.85},
+      "t_sd_32": {"lo": 4, "hi": 17, "ratio": 0.18, "threshold": 0.8, "rule": "multiply", "enhance": 1.08, "suppress": 0.97}
+    }
+  }
+}

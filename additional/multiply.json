@@ -1,0 +1,26 @@
+{
+  "gm": {
+    "model": "glm",
+    "settings": {
+      "batch": 12
+    },
+    "trials": {
+      "t_gm_1": {"lo": 5, "hi": 20, "ratio": 0.235, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_2": {"lo": 5, "hi": 20, "ratio": 0.245, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_3": {"lo": 5, "hi": 20, "ratio": 0.23, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_4": {"lo": 5, "hi": 20, "ratio": 0.25, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_5": {"lo": 5, "hi": 20, "ratio": 0.22, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_6": {"lo": 5, "hi": 20, "ratio": 0.26, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_7": {"lo": 5, "hi": 20, "ratio": 0.24, "threshold": 0.75, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_8": {"lo": 5, "hi": 20, "ratio": 0.24, "threshold": 0.85, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_9": {"lo": 5, "hi": 19, "ratio": 0.24, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_10": {"lo": 5, "hi": 21, "ratio": 0.24, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_11": {"lo": 4, "hi": 20, "ratio": 0.24, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_12": {"lo": 6, "hi": 20, "ratio": 0.24, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_gm_13": {"lo": 5, "hi": 20, "ratio": 0.24, "threshold": 0.8, "rule": "multiply", "enhance": 1.14, "suppress": 0.95},
+      "t_gm_14": {"lo": 5, "hi": 20, "ratio": 0.24, "threshold": 0.8, "rule": "multiply", "enhance": 1.16, "suppress": 0.95},
+      "t_gm_15": {"lo": 5, "hi": 20, "ratio": 0.24, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.93},
+      "t_gm_16": {"lo": 5, "hi": 20, "ratio": 0.24, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.97}
+    }
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "ga": {
+    "model": "glm",
+    "settings": {
+      "batch": 12
+    },
+    "trials": {
+      "t_ga_1": {"lo": 5, "hi": 16, "ratio": 0.11, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_ga_2": {"lo": 6, "hi": 17, "ratio": 0.11, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_ga_3": {"lo": 7, "hi": 16, "ratio": 0.11, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_ga_4": {"lo": 9, "hi": 16, "ratio": 0.06, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_ga_5": {"lo": 10, "hi": 18, "ratio": 0.11, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95}
+    }
+  },
+  "gb": {
+    "model": "glm",
+    "settings": {
+      "batch": 12
+    },
+    "trials": {
+      "t_gb_1": {"lo": 12, "hi": 22, "ratio": 0.14, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gb_2": {"lo": 14, "hi": 24, "ratio": 0.14, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gb_3": {"lo": 16, "hi": 27, "ratio": 0.16, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gb_4": {"lo": 18, "hi": 31, "ratio": 0.18, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gb_5": {"lo": 20, "hi": 34, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95}
+    }
+  },
+  "gc": {
+    "model": "glm",
+    "settings": {
+      "batch": 12
+    },
+    "trials": {
+      "t_gc_1": {"lo": 22, "hi": 35, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gc_2": {"lo": 24, "hi": 37, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gc_3": {"lo": 26, "hi": 39, "ratio": 0.22, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gc_4": {"lo": 28, "hi": 39, "ratio": 0.22, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gc_5": {"lo": 30, "hi": 39, "ratio": 0.25, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95}
+    }
+  },
+  "gd": {
+    "model": "glm",
+    "settings": {
+      "batch": 6
+    },
+    "trials": {
+      "t_gd_1": {"lo": 9, "hi": 16, "ratio": 0.15, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gd_2": {"lo": 9, "hi": 16, "ratio": 0.09, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gd_3": {"lo": 9, "hi": 16, "ratio": 0.13, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gd_4": {"lo": 9, "hi": 16, "ratio": 0.11, "threshold": 0.85, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gd_5": {"lo": 9, "hi": 16, "ratio": 0.11, "threshold": 0.65, "rule": "multiply", "enhance": 1.15, "suppress": 0.95}
+    }
+  },
+  "ge": {
+    "model": "glm",
+    "settings": {
+      "batch": 12
+    },
+    "trials": {
+      "t_ge_1": {"lo": 4, "hi": 21, "ratio": 0.11, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_ge_2": {"lo": 4, "hi": 16, "ratio": 0.16, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_ge_3": {"lo": 4, "hi": 21, "ratio": 0.21, "threshold": 0.85, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_ge_4": {"lo": 5, "hi": 20, "ratio": 0.24, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_ge_5": {"lo": 8, "hi": 20, "ratio": 0.18, "threshold": 0.8, "rule": "add", "enhance": 1.25, "suppress": 0.9}
+    }
+  },
+  "qa": {
+    "model": "qwen",
+    "settings": {
+      "batch": 32,
+      "cap": 1
+    },
+    "trials": {
+      "t_qa_1": {"lo": 3, "hi": 14, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_2": {"lo": 4, "hi": 15, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_3": {"lo": 5, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_4": {"lo": 6, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_5": {"lo": 7, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_6": {"lo": 8, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_7": {"lo": 9, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_8": {"lo": 10, "hi": 16, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_9": {"lo": 11, "hi": 19, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_10": {"lo": 12, "hi": 20, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_11": {"lo": 13, "hi": 21, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_12": {"lo": 14, "hi": 22, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_13": {"lo": 15, "hi": 23, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_14": {"lo": 16, "hi": 24, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qa_15": {"lo": 17, "hi": 25, "ratio": 0.21, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95}
+    }
+  },
+  "qb": {
+    "model": "qwen",
+    "settings": {
+      "batch": 32,
+      "cap": 1
+    },
+    "trials": {
+      "t_qb_1": {"lo": 8, "hi": 21, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_2": {"lo": 8, "hi": 25, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_3": {"lo": 8, "hi": 31, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_4": {"lo": 8, "hi": 18, "ratio": 0.26, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_5": {"lo": 8, "hi": 14, "ratio": 0.33, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_6": {"lo": 8, "hi": 20, "ratio": 0.18, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_7": {"lo": 8, "hi": 20, "ratio": 0.35, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_8": {"lo": 8, "hi": 16, "ratio": 0.41, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_9": {"lo": 8, "hi": 16, "ratio": 0.48, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_10": {"lo": 8, "hi": 16, "ratio": 0.25, "threshold": 0.9, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_11": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.95, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_12": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.98, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_13": {"lo": 9, "hi": 21, "ratio": 0.28, "threshold": 0.85, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_14": {"lo": 10, "hi": 22, "ratio": 0.28, "threshold": 0.85, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_qb_15": {"lo": 12, "hi": 24, "ratio": 0.28, "threshold": 0.85, "rule": "add", "enhance": 1.15, "suppress": 0.95}
+    }
+  },
+  "qc": {
+    "model": "qwen",
+    "settings": {
+      "batch": 32,
+      "cap": 1
+    },
+    "trials": {
+      "t_qc_1": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.35, "suppress": 0.85},
+      "t_qc_2": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.6, "suppress": 0.8},
+      "t_qc_3": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 2, "suppress": 0.7},
+      "t_qc_4": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "add", "enhance": 1.05, "suppress": 0.99},
+      "t_qc_5": {"lo": 8, "hi": 16, "ratio": 0.28, "threshold": 0.75, "rule": "multiply", "enhance": 1.05, "suppress": 0.97},
+      "t_qc_6": {"lo": 8, "hi": 18, "ratio": 0.28, "threshold": 0.75, "rule": "multiply", "enhance": 1.1, "suppress": 0.95},
+      "t_qc_7": {"lo": 5, "hi": 16, "ratio": 0.22, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_qc_8": {"lo": 7, "hi": 18, "ratio": 0.26, "threshold": 0.85, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_qc_9": {"lo": 9, "hi": 20, "ratio": 0.23, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_qc_10": {"lo": 10, "hi": 21, "ratio": 0.21, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_qc_11": {"lo": 12, "hi": 24, "ratio": 0.2, "threshold": 0.85, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_qc_12": {"lo": 14, "hi": 26, "ratio": 0.15, "threshold": 0.8, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_qc_13": {"lo": 16, "hi": 30, "ratio": 0.15, "threshold": 0.7, "rule": "multiply", "enhance": 1.15, "suppress": 0.95},
+      "t_qc_14": {"lo": 6, "hi": 22, "ratio": 0.29, "threshold": 0.8, "rule": "add", "enhance": 1.5, "suppress": 0.8},
+      "t_qc_15": {"lo": 12, "hi": 24, "ratio": 0.21, "threshold": 0.85, "rule": "add", "enhance": 1.6, "suppress": 0.7}
+    }
+  }
+}

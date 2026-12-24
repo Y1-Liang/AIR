@@ -1,0 +1,121 @@
+{
+  "chair": {
+    "layers": [
+      26,
+      31
+    ],
+    "ratio": 0.32,
+    "threshold": 0.74,
+    "max_tokens": 64,
+    "batch": 24,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": true,
+    "prefill": "legacy",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "user"
+  },
+  "coco": {
+    "layers": [
+      10,
+      25
+    ],
+    "ratio": 0.21,
+    "threshold": 0.85,
+    "max_tokens": 1,
+    "batch": 32,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "legacy",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "user"
+  },
+  "aokvqa": {
+    "layers": [
+      20,
+      31
+    ],
+    "ratio": 0.21,
+    "threshold": 0.85,
+    "max_tokens": 1,
+    "batch": 32,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "legacy",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "user"
+  },
+  "gqa": {
+    "layers": [
+      20,
+      31
+    ],
+    "ratio": 0.21,
+    "threshold": 0.85,
+    "max_tokens": 1,
+    "batch": 32,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "legacy",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "user"
+  },
+  "mme": {
+    "layers": [
+      22,
+      31
+    ],
+    "ratio": 0.11,
+    "threshold": 0.75,
+    "max_tokens": 1,
+    "batch": 24,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "legacy",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "human"
+  },
+  "mmbench": {
+    "layers": [
+      24,
+      31
+    ],
+    "ratio": 0.16,
+    "threshold": 0.85,
+    "max_tokens": 1024,
+    "batch": 24,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "causal",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "human"
+  },
+  "wild": {
+    "layers": [
+      5,
+      16
+    ],
+    "ratio": 0.32,
+    "threshold": 0.75,
+    "max_tokens": 1024,
+    "batch": 12,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "causal",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "human"
+  }
+}

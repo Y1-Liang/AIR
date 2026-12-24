@@ -1,0 +1,34 @@
+{
+  "aokvqa": [
+    9000,
+    "a542afc326f6ef2fbcc4ad4c0d443f04ba5a9d81d66d401e12d9bee3cca16488"
+  ],
+  "coco": [
+    9000,
+    "597fe396713f66ccf49624c4d0e08bef8eb872950aad7fef7b3ef254c73c6a7c"
+  ],
+  "gqa": [
+    9000,
+    "9a8eac9e0f41a006a05c0e3fd8809896b422a3c94f7abaf23b2fdbf66854ed9e"
+  ],
+  "mmbench": [
+    4377,
+    "1f8b881a73706157077fa9f77d362a2a7614fd43a516e540cfae6b0ff06270a2"
+  ],
+  "mme": [
+    2374,
+    "4c1f74bb1de76c5d65e0b16de348a810e597fd08396d18ee56a54b08dfb1c089"
+  ],
+  "wild": [
+    60,
+    "ab74dc139655b1d492d07f4b40e3781b9b5e747e5b841afb5ee8374ca159fd5d"
+  ],
+  "captions_val2014": [
+    2501,
+    "7923c7a3d83e6a9228d49999a660bae2a970147e12546d3103566f54bde08fd5"
+  ],
+  "instances_val2014": [
+    3399,
+    "09a3bd9b88dc7ae4f4c3626ae3bb47f7a30fa37c0065b188c07662c762eb5316"
+  ]
+}

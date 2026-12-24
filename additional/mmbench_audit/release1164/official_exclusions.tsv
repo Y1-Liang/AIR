@@ -1,0 +1,14 @@
+kind	id	local_rows_removed	representative_answer	category	l2-category	source	split
+group	135	4	A	function_reasoning	attribute_reasoning	reasoning	dev
+group	156	4	A	function_reasoning	attribute_reasoning	reasoning	dev
+group	226	4	D	attribute_recognition	finegrained_perception (instance-level)	scienceqa	dev
+group	233	4	B	attribute_recognition	finegrained_perception (instance-level)	scienceqa	dev
+group	584	4	B	action_recognition	finegrained_perception (cross-instance)	action/aras	dev
+group	595	4	C	action_recognition	finegrained_perception (cross-instance)	action/aras	dev
+group	791	4	B	image_quality	coarse_perception	koniq10k	dev
+group	1034	4	C	future_prediction	logic_reasoning	Internet	dev
+group	1069	4	B	image_scene	coarse_perception	https://st.depositphotos.com/1579821/2443/i/600/depositphotos_24438809-stock-photo-delicious-ice-cream-cones.jpg	dev
+group	1222	3	B	future_prediction	logic_reasoning	https://www.youtube.com/watch?v=w6urQm7Prs36	dev
+group	1287	4	C	attribute_recognition	finegrained_perception (instance-level)	https://m.media-amazon.com/images/I/41coBnvaRKL._QL92_SH45_SS200_.jpg	dev
+group	1759	4	B	ocr	finegrained_perception (instance-level)	https://media.geeksforgeeks.org/wp-content/uploads/20230428112324/maths-formula-chart-05-05-05-copy.webp	dev
+row	3000168	1	A	function_reasoning	attribute_reasoning	reasoning	dev

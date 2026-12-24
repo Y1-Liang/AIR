@@ -1,0 +1,26 @@
+{
+  "gt": {
+    "model": "glm",
+    "settings": {
+      "batch": 12
+    },
+    "trials": {
+      "t_gt_1": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.745, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_2": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.755, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_3": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.74, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_4": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.76, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_5": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.735, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_6": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.765, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_7": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.73, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_8": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.77, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_9": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.72, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_10": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.78, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_11": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.7, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_12": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.8, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_13": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.67, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_14": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.82, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_15": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.68, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gt_16": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.79, "rule": "add", "enhance": 1.15, "suppress": 0.95}
+    }
+  }
+}

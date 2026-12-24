@@ -1,0 +1,30 @@
+{
+  "gn": {
+    "model": "glm",
+    "settings": {
+      "batch": 12
+    },
+    "trials": {
+      "t_gn_1": {"lo": 22, "hi": 35, "ratio": 0.109, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_2": {"lo": 22, "hi": 35, "ratio": 0.111, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_3": {"lo": 22, "hi": 35, "ratio": 0.108, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_4": {"lo": 22, "hi": 35, "ratio": 0.112, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_5": {"lo": 22, "hi": 35, "ratio": 0.105, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_6": {"lo": 22, "hi": 35, "ratio": 0.115, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_7": {"lo": 22, "hi": 35, "ratio": 0.1, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_8": {"lo": 22, "hi": 35, "ratio": 0.12, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_9": {"lo": 22, "hi": 35, "ratio": 0.09, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_10": {"lo": 22, "hi": 35, "ratio": 0.13, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_11": {"lo": 22, "hi": 35, "ratio": 0.14, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_12": {"lo": 22, "hi": 35, "ratio": 0.15, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_13": {"lo": 22, "hi": 35, "ratio": 0.16, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_14": {"lo": 22, "hi": 35, "ratio": 0.08, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_15": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.85, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_16": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.65, "rule": "add", "enhance": 1.15, "suppress": 0.95},
+      "t_gn_17": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.75, "rule": "add", "enhance": 1.14, "suppress": 0.95},
+      "t_gn_18": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.75, "rule": "add", "enhance": 1.16, "suppress": 0.95},
+      "t_gn_19": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.94},
+      "t_gn_20": {"lo": 22, "hi": 35, "ratio": 0.11, "threshold": 0.75, "rule": "add", "enhance": 1.15, "suppress": 0.96}
+    }
+  }
+}

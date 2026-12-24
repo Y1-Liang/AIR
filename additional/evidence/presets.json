@@ -1,0 +1,87 @@
+{
+  "qwen": {
+    "chair": {
+      "lo": 8,
+      "hi": 16,
+      "ratio": 0.29,
+      "threshold": 0.75,
+      "rule": "add",
+      "enhance": 1.15,
+      "suppress": 0.95,
+      "batch": 16,
+      "vision_batch": 6,
+      "cap": 63,
+      "dtype": "bfloat16",
+      "prompt": "Provide a highly detailed description of this image."
+    },
+    "mme": {
+      "lo": 12,
+      "hi": 22,
+      "ratio": 0.28,
+      "threshold": 0.75,
+      "rule": "multiply",
+      "enhance": 1.09,
+      "suppress": 0.96,
+      "batch": 32,
+      "vision_batch": 6,
+      "cap": 1,
+      "dtype": "bfloat16",
+      "template": "raw"
+    },
+    "mmbench": {
+      "lo": 14,
+      "hi": 24,
+      "ratio": 0.11,
+      "threshold": 0.75,
+      "rule": "add",
+      "enhance": 1.15,
+      "suppress": 0.95,
+      "batch": 16,
+      "vision_batch": 6,
+      "cap": 1,
+      "dtype": "bfloat16"
+    }
+  },
+  "glm": {
+    "chair": {
+      "lo": 5,
+      "hi": 20,
+      "ratio": 0.24,
+      "threshold": 0.8,
+      "rule": "multiply",
+      "enhance": 1.14,
+      "suppress": 0.95,
+      "batch": 12,
+      "vision_batch": 2,
+      "cap": 64,
+      "dtype": "float16",
+      "prompt": "Please describe this image in detail."
+    },
+    "mme": {
+      "lo": 9,
+      "hi": 16,
+      "ratio": 0.11,
+      "threshold": 0.75,
+      "rule": "add",
+      "enhance": 1.15,
+      "suppress": 0.95,
+      "batch": 6,
+      "vision_batch": 2,
+      "cap": 1,
+      "dtype": "float16"
+    },
+    "mmbench": {
+      "lo": 9,
+      "hi": 16,
+      "ratio": 0.28,
+      "threshold": 0.75,
+      "rule": "add",
+      "enhance": 1.15,
+      "suppress": 0.95,
+      "batch": 6,
+      "vision_batch": 2,
+      "cap": 1,
+      "dtype": "float16"
+    }
+  }
+}
