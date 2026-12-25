@@ -1,7 +1,3 @@
-# AIR
-
-[中文使用指南](docs/GUIDE.md) · [Data layout](docs/DATA.md) · [Evaluation protocol](METHODS.md) · [Extended benchmarks](docs/EXTENDED.md) · [Visual token analysis](analysis/README.md)
-
 ## Quick start
 
 The evaluation environment uses Linux with Python 3.10, PyTorch 2.6, CUDA 12.4 and A100 80 GB GPUs. The commands below run sequentially on one GPU. Use a new output directory when changing a preset.
