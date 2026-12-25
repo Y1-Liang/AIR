@@ -11,7 +11,7 @@ python -m pip install -r analysis/requirements.txt
 python analysis/figure_b.py --out runs/figure1b
 ```
 
-The plotting script writes `Figure1b.pdf` in the specified directory. Running `python analysis/figure_b.py` without arguments writes the PDF under `analysis/`.
+The plotting script writes [Figure1b.pdf](data/Figure1b.pdf) in the specified directory. Running `python analysis/figure_b.py` without arguments writes the PDF under `analysis/`.
 
 ## Generate an NPZ from the image
 
