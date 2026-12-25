@@ -43,6 +43,7 @@ if not expected <= llava.keys() or not expected <= extra["qwen"].keys():
 if not {"chair", "mme", "mmbench"} <= extra["glm"].keys():
     raise ValueError("Incomplete GLM presets")
 inputs = {
+    "analysis/data/Figure1b.pdf": "03759369f191754ba73b19dba6f292fdea4af20259397d82f972f218e72e7b8b",
     "analysis/data/painting.jpeg": "84c5153ab512c5cd935877e7622d910f3594736327ddce01ac1c67d2c39b4746",
     "analysis/data/figure_b.npz": "30ce9d62f219571960ba9583328d9ad4bb471e4e4c78b057f9739c1a7d53ddd8",
 }

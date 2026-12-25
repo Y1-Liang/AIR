@@ -21,7 +21,7 @@ def jobs(table, out, air_only=False, main_dir=None):
     """Each entry describes one inference process and its prediction files."""
     methods = METHODS[:1] if air_only else METHODS
     if table == "table8":
-        yield "llava", "chair", out / "l8", methods, ["--max-tokens", "32"]
+        yield "llava", "chair", out / "l8", methods, ["--preset", "configs/llava_chair32.json"]
         yield "qwen", "chair", out / "q8", methods, ["--cap", "32"]
     elif table == "table9":
         for task in DATASETS:

@@ -106,7 +106,13 @@ def main():
     p.add_argument(
         "--methods", nargs="+", choices=["air", "vanilla", "vcd", "memvr", "visaug"]
     )
+    p.add_argument(
+        "--control", choices=["random", "average", "noise"],
+        help="Apply a visual control to the LLaVA AIR caption run",
+    )
     a = p.parse_args()
+    if a.control and (a.group != "chair" or a.baseline or a.methods not in (None, ["air"])):
+        p.error("--control requires chair with AIR as the only method")
     if a.action == "score" and not a.out:
         p.error("Supply the original --out directory to rescore predictions")
     if a.max_tokens is not None and a.max_tokens < 1:
@@ -159,6 +165,8 @@ def main():
             2 if a.action == "smoke" else None,
         )
         argv += methods[1:]
+        if a.control:
+            argv += ["--control", a.control]
         if a.action == "commands":
             print(shlex.join(argv))
             continue

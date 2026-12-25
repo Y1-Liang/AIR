@@ -43,7 +43,9 @@ import binascii
 import json
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -87,7 +89,7 @@ def write_jsonl(path: Path, rows: Iterable[Mapping[str, Any]]) -> None:
 
 
 def pick_text(row: Mapping[str, Any]) -> str:
-    for key in ("response", "caption", "text", "answer", "output"):
+    for key in ("response", "caption", "answer", "output"):
         value = row.get(key)
         if isinstance(value, str):
             return value.replace("Assistant:", "").strip()
@@ -375,16 +377,18 @@ def scan_aliases(
 
     tokens = [normalize_word(t) for t in TOKEN_RE.findall(text.lower())]
     tokens = [t for t in tokens if t]
-    phrase_aliases = sorted(
-        aliases, key=lambda value: (-len(value.split()), -len(value))
-    )
+    # Match longest phrases first, considering only those with the same prefix.
+    phrases = {}
+    for alias in sorted(aliases, key=lambda value: (-len(value.split()), -len(value))):
+        parts = alias.split()
+        if parts:
+            phrases.setdefault(parts[0], []).append((alias, parts))
     hits: list[tuple[str, str]] = []
     consumed: set[int] = set()
     for index in range(len(tokens)):
         if index in consumed:
             continue
-        for alias in phrase_aliases:
-            parts = alias.split()
+        for alias, parts in phrases.get(tokens[index], ()):
             end = index + len(parts)
             if end > len(tokens) or any(pos in consumed for pos in range(index, end)):
                 continue
@@ -423,6 +427,11 @@ def prediction_source_ids(
     """Map answer rows to one-based benchmark IDs, accepting 0- or 1-based IDs."""
 
     explicit: dict[int, Mapping[str, Any]] = {}
+    zero_based = any(
+        int(r.get("id", r.get("question_id", -1))) == 0
+        for r in rows
+        if "source_id" not in r
+    )
     for row in rows:
         if "source_id" in row:
             try:
@@ -431,6 +440,8 @@ def prediction_source_ids(
                 raise ValueError(
                     f"invalid source_id in answer row: {row.get('source_id')!r}"
                 ) from exc
+            if "id" in row and int(row["id"]) + 1 != source_id:
+                raise ValueError(f"AMBER id/source_id mismatch for source ID {source_id}")
         else:
             try:
                 raw_id = int(row.get("id", row.get("question_id", -1)))
@@ -438,22 +449,64 @@ def prediction_source_ids(
                 raise ValueError(
                     f"invalid id in answer row: {row.get('id')!r}"
                 ) from exc
-            source_id = (
-                raw_id + 1 if raw_id == 0 or not (1 <= raw_id <= count) else raw_id
-            )
-            # A wholly zero-based file has IDs 0..count-1.  The special case
-            # above handles its first row; this branch handles all other rows.
-            if not any(int(r.get("id", -1)) == 0 for r in rows if "source_id" not in r):
-                source_id = raw_id
-            elif "source_id" not in row:
-                source_id = raw_id + 1
+            source_id = raw_id + int(zero_based)
         if source_id in explicit:
             raise ValueError(f"duplicate answer for source id {source_id}")
         explicit[source_id] = row
+    if set(explicit) != set(range(1, count + 1)):
+        raise ValueError(f"Expected one answer for every AMBER source ID from 1 to {count}")
     return explicit
 
 
+def export_amber(pred_path: Path, output: Path) -> None:
+    """Write the response array expected by the upstream generative evaluator."""
+    answers = prediction_source_ids(read_jsonl(pred_path), 1004)
+    result = []
+    for source_id, row in sorted(answers.items()):
+        response = row.get("caption", row.get("response"))
+        if not isinstance(response, str) or not response.strip():
+            raise ValueError(f"Missing caption for AMBER source ID {source_id}")
+        result.append({"id": source_id, "response": response})
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def official_amber(pred_path: Path, root: Path, repo: Path) -> dict[str, Any]:
+    """Run AMBER's generative evaluator against the prepared annotation files."""
+    script = repo.resolve() / "inference.py"
+    if not script.is_file():
+        raise FileNotFoundError(script)
+    data = root.resolve() / "data"
+    with tempfile.TemporaryDirectory() as folder:
+        answers = Path(folder).resolve() / "responses.json"
+        export_amber(pred_path, answers)
+        run = subprocess.run(
+            [
+                sys.executable, str(script),
+                "--word_association", str(data / "relation.json"),
+                "--safe_words", str(data / "safe_words.txt"),
+                "--annotation", str(data / "annotations.json"),
+                "--metrics", str(data / "metrics.txt"),
+                "--inference_data", str(answers), "--evaluation_type", "g",
+            ],
+            cwd=script.parent, check=True, stdout=subprocess.PIPE, text=True,
+        )
+    scores = {}
+    for line in run.stdout.splitlines():
+        key, sep, value = line.partition(":")
+        if sep and key.strip() in {"CHAIR", "Cover", "Hal", "Cog"}:
+            scores[key.strip()] = float(value.strip())
+    if len(scores) != 4 or not all(0 <= value <= 100 for value in scores.values()):
+        raise ValueError("Invalid or incomplete AMBER generative evaluator output")
+    return {
+        "benchmark": "AMBER", "split": "generative", "n": 1004,
+        "approximate": False, "extraction": "AMBER/inference.py", **scores,
+    }
+
+
 def score_amber(pred_path: Path, root: Path, mode: str = "lexical") -> dict[str, Any]:
+    if mode not in {"lexical", "extracted", "semantic"}:
+        raise ValueError("Use official_amber with the upstream checkout for official scores")
     annotations = read_json(root / "data" / "annotations.json")
     relation = read_json(root / "data" / "relation.json")
     normalized_relation = normalize_relation(relation)
@@ -475,29 +528,24 @@ def score_amber(pred_path: Path, root: Path, mode: str = "lexical") -> dict[str,
         )
 
     semantic_similarity = None
-    if mode == "official":
-        # This is intentionally opt-in.  AMBER's released scorer requires
-        # NLTK corpora and en_core_web_lg; no network download is attempted.
+    if mode == "semantic":
+        # Local approximation only. Use export-amber for the upstream scorer.
         try:
             import nltk  # type: ignore
             import spacy  # type: ignore
             from nltk.stem import WordNetLemmatizer  # type: ignore
 
             lemmatizer = WordNetLemmatizer()
-            for resource in (
-                "tokenizers/punkt",
-                "taggers/averaged_perceptron_tagger",
-                "corpora/wordnet",
-            ):
-                nltk.data.find(resource)
+            nltk.pos_tag(nltk.word_tokenize("A test."))
+            lemmatizer.lemmatize("tests")
             nlp = spacy.load("en_core_web_lg")
         except Exception as exc:  # pragma: no cover - depends on optional local models
             raise RuntimeError(
-                "--mode official needs NLTK punkt/POS/WordNet resources and spaCy "
+                "--mode semantic needs NLTK punkt/POS/WordNet resources and spaCy "
                 "en_core_web_lg; use --mode lexical for the dependency-free approximation"
             ) from exc
 
-        def official_candidates(text: str) -> list[tuple[str, str | None]]:
+        def semantic_candidates(text: str) -> list[tuple[str, str | None]]:
             nouns = [
                 lemmatizer.lemmatize(word.lower())
                 for word, pos in nltk.pos_tag(nltk.word_tokenize(text))
@@ -522,6 +570,8 @@ def score_amber(pred_path: Path, root: Path, mode: str = "lexical") -> dict[str,
         source_id = int(annotation["id"])
         row = answers[source_id]
         response = pick_text(row)
+        if mode != "extracted" and not response:
+            raise ValueError(f"Missing caption for AMBER source ID {source_id}")
         if mode == "extracted" and isinstance(
             row.get("objects", row.get("extract_objs")), list
         ):
@@ -531,8 +581,8 @@ def score_amber(pred_path: Path, root: Path, mode: str = "lexical") -> dict[str,
             raise ValueError(
                 "--mode extracted requires an objects or extract_objs list in each answer row"
             )
-        elif mode == "official":
-            candidates = official_candidates(response)
+        elif mode == "semantic":
+            candidates = semantic_candidates(response)
         else:
             candidates = lexical_amber_candidates(response, aliases)
 
@@ -552,6 +602,7 @@ def score_amber(pred_path: Path, root: Path, mode: str = "lexical") -> dict[str,
                 truth_hits.add(normalized)
             elif normalized in hallu_expanded or normalized_surface in hallu_expanded:
                 hallu_hits.add(normalized)
+                unknown += 1
             elif semantic_similarity is not None:
                 matched_hallu = next(
                     (
@@ -563,7 +614,6 @@ def score_amber(pred_path: Path, root: Path, mode: str = "lexical") -> dict[str,
                 )
                 if matched_hallu is not None:
                     hallu_hits.add(matched_hallu)
-                    continue
                 matched_truth = next(
                     (
                         target
@@ -617,16 +667,15 @@ def score_amber(pred_path: Path, root: Path, mode: str = "lexical") -> dict[str,
             "hallu_covered": hallu_cover_numerator,
             "hallu_total": hallu_cover_denominator,
         },
-        "approximate": mode != "official",
+        "approximate": True,
         "extraction": {
             "lexical": "lexical",
             "extracted": "provided-object-list",
-            "official": "nltk-pos+spacy",
+            "semantic": "nltk-pos+spacy",
         }[mode],
         "official_note": (
-            "Official mode uses the released NLTK/spaCy extraction path. Lexical and "
-            "provided-object-list modes are deterministic approximations and never "
-            "download or call external services."
+            "Local scoring is approximate. Run export-amber and use the upstream "
+            "AMBER inference.py for official generative evaluation."
         ),
         "per_example": details,
     }
@@ -746,6 +795,8 @@ def load_coco_ground_truth(
     coco_root: Path, image_ids: set[int], aliases: Mapping[str, str]
 ) -> dict[int, set[str]]:
     result: dict[int, set[str]] = {image_id: set() for image_id in image_ids}
+    annotated = set()
+    captioned = set()
     categories: dict[int, str] = {}
     instance_files = [
         coco_root / "instances_val2014.json",
@@ -755,6 +806,7 @@ def load_coco_ground_truth(
         if not path.exists():
             continue
         payload = read_json(path)
+        annotated.update(int(im["id"]) for im in payload["images"] if int(im["id"]) in result)
         for category in payload.get("categories", []):
             if isinstance(category, dict) and "id" in category and "name" in category:
                 categories[int(category["id"])] = normalize_word(str(category["name"]))
@@ -777,13 +829,16 @@ def load_coco_ground_truth(
         for annotation in payload.get("annotations", []):
             image_id = int(annotation.get("image_id", -1))
             if image_id in result:
+                captioned.add(image_id)
                 result[image_id].update(
                     extract_coco_objects(str(annotation.get("caption", "")), aliases)
                 )
-    missing = sorted(image_id for image_id, objects in result.items() if not objects)
+    # Valid COCO images can have no annotated instances and no mentions of
+    # the 80 object classes in their captions. Keep those images in the split.
+    missing = sorted(image_ids - (annotated & captioned))
     if missing:
         raise ValueError(
-            "COCO annotations produced no objects for image IDs "
+            "Missing COCO instance metadata or captions for image IDs "
             f"{missing[:10]}; provide both train/val instance and caption files"
         )
     return result
@@ -795,8 +850,10 @@ def answer_image_ids(
     question_images: dict[int, int] = {}
     if questions:
         for row in questions:
-            if "id" in row and "image_id" in row:
-                question_images[int(row["id"])] = int(row["image_id"])
+            row_id = int(row["id"])
+            if row_id in question_images:
+                raise ValueError(f"duplicate Object HalBench question id {row_id}")
+            question_images[row_id] = int(row["image_id"])
     mapping: dict[int, int] = {}
     for row in rows:
         try:
@@ -815,7 +872,11 @@ def answer_image_ids(
             )
         if row_id in mapping:
             raise ValueError(f"duplicate Object HalBench answer id {row_id}")
+        if questions and question_images.get(row_id) != image_id:
+            raise ValueError(f"Object HalBench image mismatch for id {row_id}")
         mapping[row_id] = image_id
+    if questions and set(mapping) != set(question_images):
+        raise ValueError("Incomplete Object HalBench predictions")
     return mapping
 
 
@@ -827,7 +888,9 @@ def score_object(
     mode: str = "lexical",
 ) -> dict[str, Any]:
     rows = read_jsonl(pred_path)
-    questions = read_jsonl(questions_path) if questions_path else None
+    questions = read_jsonl(questions_path or root / "object.jsonl")
+    if len(questions) != 300:
+        raise ValueError("Expected the full 300-question Object HalBench split")
     ids_to_images = answer_image_ids(rows, questions)
     image_ids = set(ids_to_images.values())
     aliases = coco_aliases(root / "data" / "synonyms_refine.txt")
@@ -853,7 +916,10 @@ def score_object(
             for value in raw:
                 generated.extend(extract_coco_objects(str(value), aliases))
         else:
-            generated = extract_coco_objects(pick_text(row), aliases)
+            caption = pick_text(row)
+            if not caption:
+                raise ValueError(f"Missing Object HalBench caption for ID {row_id}")
+            generated = extract_coco_objects(caption, aliases)
         gt = ground_truth[image_id]
         hallucinated = [obj for obj in generated if obj not in gt]
         hallucinated_mentions += len(hallucinated)
@@ -953,6 +1019,7 @@ def prepare_amber(repo: Path, image_dir: Path | None, out: Path) -> None:
             row = dict(row)
             row["id"] = len(rows)
             rows.append(row)
+    prediction_source_ids(rows, 1004)
     write_jsonl(out / "amber.jsonl", rows)
     write_jsonl(out / "amber_gen.jsonl", rows)
     write_jsonl(out / "amber_all.jsonl", all_rows)
@@ -986,13 +1053,13 @@ def prepare_object(source: Path, out: Path) -> None:
                 "source_id": (
                     int(source_row["org_idx"]) if "org_idx" in source_row else index
                 ),
-                "image_id": (
-                    int(source_row["image_id"]) if "image_id" in source_row else index
-                ),
+                "image_id": int(source_row["image_id"]),
                 "task": "caption",
                 "source_file": str(source),
             }
         )
+    if len(rows) != 300:
+        raise ValueError("Expected 300 Object HalBench questions")
     write_jsonl(out / "object.jsonl", rows)
     print(json.dumps({"object": len(rows), "out": str(out)}, indent=2))
 
@@ -1038,11 +1105,16 @@ def parser() -> argparse.ArgumentParser:
     check.add_argument("--root", type=Path, required=True)
     check.add_argument("--expected", type=int)
 
+    export = sub.add_parser("export-amber")
+    export.add_argument("--pred", type=Path, required=True)
+    export.add_argument("--output", type=Path, required=True)
+
     amber = sub.add_parser("score-amber")
     amber.add_argument("--pred", type=Path, required=True)
     amber.add_argument("--root", type=Path, required=True)
+    amber.add_argument("--repo", type=Path, help="Local AMBER checkout for --mode official")
     amber.add_argument(
-        "--mode", choices=("lexical", "extracted", "official"), default="lexical"
+        "--mode", choices=("lexical", "extracted", "semantic", "official"), default="lexical"
     )
     amber.add_argument("--output", type=Path)
 
@@ -1067,8 +1139,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "validate":
         validate(args.input, args.root, args.expected)
         return 0
+    if args.command == "export-amber":
+        export_amber(args.pred, args.output)
+        return 0
     if args.command == "score-amber":
-        result = score_amber(args.pred, args.root, args.mode)
+        if args.mode == "official":
+            if args.repo is None:
+                raise ValueError("--mode official requires --repo /path/to/AMBER")
+            result = official_amber(args.pred, args.root, args.repo)
+        else:
+            result = score_amber(args.pred, args.root, args.mode)
     elif args.command == "score-object":
         result = score_object(
             args.pred, args.root, args.coco_root, args.questions, args.mode

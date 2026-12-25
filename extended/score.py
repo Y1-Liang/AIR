@@ -72,7 +72,7 @@ def compare(out, main):
         for m in ("vanilla", "memvr", "air"):
             folder = main / "26" if n == 64 and m == "air" else out / f"len{n}_{m}"
             paths[f"19/{n}/{m}"] = folder / f"chair_{m}.jsonl"
-    for name in ["matched", "random", "average", "noise", "random06", "noise06"]:
+    for name in ["matched", "random", "average", "noise"]:
         paths["control/" + name] = out / name / "chair_air.jsonl"
     for model, key in (("llava", "l"), ("qwen", "q")):
         for m in ("air", "vanilla"):
@@ -88,8 +88,7 @@ def compare(out, main):
             continue
         rows = read(path)
         if len(rows) != (4377 if key.startswith("11/") else 500):
-            print("Incomplete", key, len(rows))
-            continue
+            raise ValueError(f"Incomplete predictions for {key}: {len(rows)} rows in {path}")
         if key.startswith("19/") and any(
             r["tokens"] > int(key.split("/")[1]) for r in rows
         ):
@@ -101,19 +100,39 @@ def compare(out, main):
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         }
         print(key, *[round(v, 3) for v in values], flush=True)
-    for k in ("random", "noise", "random06", "noise06"):
-        anchor = main / "26" if k.endswith("06") else out / "matched"
-        variant = out / k
-        if "control/" + k not in result or not (anchor / "chair_air.jsonl").exists():
+    for k in ("random", "noise", "average"):
+        if "control/" + k not in result:
             continue
+        if "control/matched" not in result:
+            raise ValueError("Missing complete AIR caption set for visual controls")
+        anchor, variant = out / "matched", out / k
+        reference = json.loads((anchor / "chair.config.json").read_text())
+        config = json.loads((variant / "chair.config.json").read_text())
+        for item in (reference, config):
+            item.pop("out", None)
+        if config.pop("control", None) != k or config != reference:
+            raise ValueError(f"Mismatched {k} control and AIR generation options")
         left = {r["id"]: r for r in read(anchor / "chair_air.jsonl")}
         right = read(variant / "chair_air.jsonl")
-        if len(left) != 500:
-            continue
+        if len(left) != 500 or {r["id"] for r in right} != set(left):
+            raise ValueError("Visual control image IDs differ from AIR")
         for r in right:
-            a, b = left[r["id"]]["patch"], r["patch"]
-            if a["kept"] != b["kept"] or len(a["kept"]) != len(b["used"]):
-                raise ValueError("Not a matched-count control")
+            original = left[r["id"]]
+            a, b = original["patch"], r["patch"]
+            used = b["used"]
+            if (
+                original["image"] != r["image"]
+                or b.get("control") != k
+                or a["tau"] != b["tau"]
+                or a["kept"] != b["kept"]
+                or len(used) != (0 if k == "average" else len(a["kept"]))
+                or len(set(used)) != len(used)
+                or not set(used).issubset(range(len(a["distances"])))
+                or (k == "noise" and used != a["kept"])
+            ):
+                raise ValueError(f"Unmatched visual control for {k} on image {r['id']}")
+        if k != "average" and not any(r["patch"]["used"] and r["triggers"] for r in right):
+            raise ValueError(f"No crops were injected by the {k} control")
         result["control/" + k].update(
             nonempty=sum(bool(r["patch"]["used"]) for r in right),
             changed=sum(r["caption"] != left[r["id"]]["caption"] for r in right),

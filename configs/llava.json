@@ -4,8 +4,8 @@
       26,
       31
     ],
-    "ratio": 0.32,
-    "threshold": 0.74,
+    "ratio": 0.31,
+    "threshold": 0.752,
     "max_tokens": 64,
     "batch": 24,
     "enhance": 1.15,
@@ -14,7 +14,8 @@
     "prefill": "bidirectional",
     "vision": "sdpa",
     "method": "air",
-    "persona": "user"
+    "persona": "user",
+    "ot_tau": 0.385
   },
   "coco": {
     "layers": [

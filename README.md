@@ -40,12 +40,18 @@ This runs Tables 1, 2, 3, 5 and 8–10. The main and appendix evaluators write m
 | Scope | Command |
 |---|---|
 | Tables 1, 2, 3 and 5, AIR only | `bash evaluate.sh main runs/core` |
+| LLaVA-1.5-7B, 64-token CHAIR | `bash run.sh chair --out runs/llava-chair` |
+| Table 5 and the shared LLaVA CHAIR run | `python main_eval.py --chair-only --out runs/paper/main` |
 | Table 8, 32-token CHAIR | `bash evaluate.sh table8 runs/t8` |
 | Table 9, Qwen POPE | `bash evaluate.sh table9 runs/t9` |
 | Table 10, MME | `bash evaluate.sh table10 runs/t10` |
 | Tables 8–10 together | `bash evaluate.sh appendix runs/appendix` |
+| Tables 18 and 21, CHAIR controls | [Run matched controls](docs/EXTENDED.md#chair-controls-and-generation-lengths) |
+| Table 20, SENTINEL | [Run generation and AMBER scoring](docs/EXTENDED.md#table-20) |
 | Print effective inference arguments | `bash evaluate.sh commands` |
 | Validate model options without a GPU | `bash evaluate.sh check` |
+
+For a CHAIR-only setup, run `python tools/setup_paths.py --tasks chair --source /path/to/benchmarks --model /path/to/llava-1.5-7b-hf`.
 
 To run a single benchmark, choose its model and task. These commands use the same presets as the table scripts.
 

@@ -4,13 +4,14 @@ This guide covers Tables 11–21. Run commands from the repository root. Keep
 benchmark files and model checkpoints local, and use a fresh output directory
 when changing a data source or an inference option.
 
-The repository-level entry point is:
+Start with the main evaluation to generate the AIR inputs shared by Tables
+11 and 19. This command also runs Tables 8–10.
 
 ```bash
 bash evaluate.sh all runs/paper
 ```
 
-After the extended data root described below is ready, the table worker is:
+After preparing the extended data root below, run the extended tables separately.
 
 ```bash
 export MODEL13=/path/to/llava-1.5-13b-hf
@@ -37,7 +38,7 @@ extended_data/
 ```
 
 Prepare HallusionBench and V*Bench with the portable relative-image
-materializer. Either benchmark may be prepared on its own; pass both source
+materializer. Either benchmark may be prepared on its own. Pass both source
 options to prepare both.
 
 ```bash
@@ -99,17 +100,19 @@ Validate any prepared JSONL and its relative image references before running:
 
 ```bash
 python extended/amber.py validate \
-  --input extended_data/amber/amber.jsonl \
+  --input extended_data/amber/amber.jsonl --expected 1004 \
   --root extended_data/amber
 python extended/amber.py validate \
-  --input extended_data/amber/object.jsonl \
+  --input extended_data/amber/object.jsonl --expected 300 \
   --root extended_data/amber
 ```
 
-Place the released SENTINEL adapter directories under `extended_data/sentinel/`
-with the names shown in the layout. Table 20 loads them through
-`extended/table20.sh`; `extended/merge_adapter.py` performs a checked local
-LoRA merge and restores the multimodal projector.
+For Table 20, place the [7B](https://huggingface.co/psp-dada/LLaVA-v1.5-7B-SENTINEL)
+and [13B](https://huggingface.co/psp-dada/LLaVA-v1.5-13B-SENTINEL) adapters under
+`extended_data/sentinel/` with the names shown above. Each directory needs
+`adapter_config.json`, `adapter_model.safetensors` and `non_lora_trainables.bin`.
+Use the matching LLaVA-1.5 HF base checkpoint for each size. The loader checks
+the LoRA projection shapes and restores the multimodal projector in memory.
 
 ## Run Tables 11–21
 
@@ -142,6 +145,35 @@ Or run a single table, for example:
 ```bash
 bash extended/run.sh 13 extended_data runs/extended-t13
 ```
+
+### CHAIR controls and generation lengths
+
+For the LLaVA layer sweep alone, run the following commands. They require only
+the LLaVA-1.5-7B checkpoint and CHAIR data. The audit uses the saved captions,
+configuration and checksums. It writes `llava_chair.json` separately from
+the full `main.json` report.
+
+```bash
+python main_eval.py --chair-only --out runs/paper/main
+python main_eval.py --chair-only --audit-only --out runs/paper/main
+```
+
+Tables 18 and 21 use the same `chair` preset in `configs/llava.json` as
+the 64-token LLaVA run. Both scripts create the AIR reference in `matched/`.
+Keep the same output root to reuse it. The random variant samples the same
+number of crops per image. The noise variant perturbs the selected crop
+features. The average variant replaces the reinforcement with the mean
+of the global image features.
+
+```bash
+bash extended/run.sh 18 extended_data runs/extended
+bash extended/run.sh 21 extended_data runs/extended
+bash extended/run.sh 19 extended_data runs/extended
+```
+
+Table 19 reads the 64-token AIR captions from `runs/paper/main/26/` and
+changes only the token budget for the longer AIR runs. Table 8 uses the
+separate 32-token preset in `configs/llava_chair32.json`.
 
 Table 17 needs the normal CHAIR image tree because `extended/attack.py`
 creates its perturbed copy from `IMAGES/chair/val2014` and
@@ -201,8 +233,57 @@ python extended/open_data.py export-wild-judge \
 The exporter only formats the inputs. Any external judging must be performed
 with the benchmark's own evaluator and credentials.
 
-Table 20 uses `amber.py` for AMBER and Object HalBench. The generated files
-are under `runs/extended/t20/{size}_{variant}_{task}/`:
+### Table 20
+
+Run one size and task at a time, or run the complete table. The last argument
+of `table20.sh` selects `base` (unmodified model) or `sentinel` (adapter with
+and without AIR). Available tasks are `amber`, `object` and `hallusion`.
+
+```bash
+export MODEL13=/path/to/llava-1.5-13b-hf
+bash extended/table20.sh 13B amber extended_data runs/extended/t20 sentinel
+bash extended/run.sh 20 extended_data runs/extended
+```
+
+The caption tasks use a 64-token generation limit. The code uses this
+setting for both model sizes and all adapter variants. The 7B and 13B
+decoding layer arguments are `--layers 26 31` and
+`--layers 34 39` for caption generation. HallusionBench uses
+`--layers 24 31` and `--layers 34 39`, respectively. Set `AIR_BATCH` to
+override batch size in a fresh output directory. When running all tables,
+the 7B base HallusionBench predictions come from Table 12.
+
+For official AMBER scoring, use the same upstream AMBER checkout as during
+data preparation. The wrapper checks complete question IDs and nonempty captions, then passes the responses
+and prepared annotations to its unmodified `inference.py`. Prepare a separate
+scoring environment once, keeping the GPU environment unchanged.
+
+```bash
+python3.12 -m venv .venv-amber
+.venv-amber/bin/python -m pip install spacy==3.8.21 nltk==3.10.4 tqdm==4.70.2
+.venv-amber/bin/python -m spacy download en_core_web_lg
+.venv-amber/bin/python -m nltk.downloader punkt_tab averaged_perceptron_tagger_eng wordnet
+
+export AMBER_REPO=/path/to/AMBER
+for pred in runs/extended/t20/*_amber/amber_*.jsonl; do
+  .venv-amber/bin/python extended/amber.py score-amber --mode official \
+    --repo "$AMBER_REPO" --root extended_data/amber \
+    --pred "$pred" --output "${pred%.jsonl}.official.json"
+done
+```
+
+To export just the upstream JSON input for a single run, use the following command.
+
+```bash
+pred=runs/extended/t20/7B_sentinel_amber/amber_air.jsonl
+python extended/amber.py export-amber --pred "$pred" --output "${pred%.jsonl}.json"
+```
+
+For offline checks, the COCO annotations directory must contain the 2014
+train and validation instance and caption files. Preserve the COCO `image_id`
+for every Object HalBench question. Place the Object HalBench synonym list
+at `extended_data/amber/data/synonyms_refine.txt` to extend the built-in
+COCO aliases. Use the same vocabulary for all variants.
 
 ```bash
 python extended/amber.py score-amber \
@@ -217,8 +298,8 @@ python extended/amber.py score-object \
   --output runs/extended/t20/7B_sentinel_object/object_air.score.json
 ```
 
-Use `--questions /path/to/object-question-jsonl` for Object HalBench when prediction
-IDs need an explicit question-to-image mapping. Repeat these commands for
+Object HalBench checks coverage against `extended_data/amber/object.jsonl`.
+Use `--questions /path/to/object.jsonl` to select a different manifest. Repeat these commands for
 each generated prediction file. Hallusion rows inside Table 20 use
 `objective.py score` as in Table 12.
 
@@ -234,8 +315,8 @@ the summary:
   option text is matched to the prepared label.
 - AMBER defaults to dependency-free lexical extraction. `--mode extracted`
   evaluates an `objects` or `extract_objs` list supplied in each row.
-  `--mode official` enables the released NLTK/spaCy semantic path only when
-  those resources are already installed locally.
+  `--mode semantic` adds local NLTK/spaCy matching. All three local scoring
+  modes are approximations. Use `--mode official --repo "$AMBER_REPO"` for the upstream evaluator.
 - Object HalBench defaults to lexical COCO-object extraction; `--mode
   extracted` uses supplied object lists. The released evaluator uses an
   external object-extraction judge, so these local modes are explicitly

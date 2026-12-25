@@ -24,7 +24,7 @@ def modify(z, views, info, path, kind):
         keep = (costs <= info["tau"]).nonzero().flatten().tolist()
         record["full_distances"] = costs.tolist()
         global_tokens = z
-    record["used"] = keep
+    record["used"] = [] if kind == "average" else keep
     if kind == "average":
         fused = z.float().mean(0, keepdim=True).to(z.dtype)
     else:

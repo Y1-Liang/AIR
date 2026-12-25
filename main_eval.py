@@ -103,18 +103,22 @@ def main():
     parser.add_argument("--out", type=Path)
     parser.add_argument("--audit-only", action="store_true")
     parser.add_argument(
+        "--chair-only", action="store_true",
+        help="Run the shared LLaVA CHAIR anchor and Table 5 layer sweep",
+    )
+    parser.add_argument(
         "--glm-dir", type=Path, help="Existing merged multi-GPU GLM directory"
     )
     a = parser.parse_args()
-    label = "main"
-    a.out = a.out or Path("runs") / label
+    label = "llava_chair" if a.chair_only else "main"
+    a.out = a.out or Path("runs") / "main"
     a.out.mkdir(parents=True, exist_ok=True)
     llava_path = "configs/llava.json"
     extra_path = "additional/presets.json"
     configs = load(llava_path)
     extra = load(extra_path)
     results = {}
-    for name in [
+    jobs = [
         "26",
         "16",
         "18",
@@ -134,7 +138,10 @@ def main():
         "glm_chair",
         "glm_mme",
         "glm_mmbench",
-    ]:
+    ]
+    for name in jobs:
+        if a.chair_only and not name.isdigit():
+            continue
         folder = a.out / name
         if "_" in name:
             model, task = name.split("_")

@@ -95,6 +95,7 @@ def score(task, files, data=Path("data"), details=None):
     check(all(isinstance(q["caption"], str) for q in x), "Non-text prediction")
     ret = dict(task=task, n=n)
     if task == "chair":
+        check(all(q["caption"].strip() for q in x), "Empty CHAIR caption")
         names = (data / "shuffled_img_files.txt").read_text().splitlines()
         check(len(set(names)) == len(names) == n, "Invalid image list")
         for r, name in zip(x, names):

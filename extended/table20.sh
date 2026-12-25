@@ -24,5 +24,10 @@ case "$mode" in
   sentinel) args+=(--adapter "$root/sentinel/LLaVA-v1.5-${size}-SENTINEL" --methods vanilla air);;
   *) exit 2;;
 esac
-if [[ "$size" == 13B ]];then args+=(--layers 34 39 --batch 8);fi
+if [[ "$size" == 13B ]];then
+  batch=8
+  if [[ "$task" == amber && "$mode" == sentinel ]];then batch=24;fi
+  args+=(--layers 34 39 --batch "$batch")
+fi
+if [[ -n "${AIR_BATCH:-}" ]];then args+=(--batch "$AIR_BATCH");fi
 bash extended/bench.sh "$task" "$folder" "$out/${size}_${mode}_$task" "${args[@]}"

@@ -49,3 +49,4 @@ __pycache__/
 !analysis/data/painting.jpeg
 !analysis/data/figure_b.npz
 /.venv-capture/
+/.venv-amber/

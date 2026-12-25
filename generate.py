@@ -7,6 +7,7 @@ import torch
 import torch.nn.functional as F
 from PIL import Image
 from transformers import (
+    LlavaConfig,
     LlavaForConditionalGeneration,
     CLIPImageProcessor,
     LlamaTokenizerFast,
@@ -107,8 +108,8 @@ class Adapter:
         def hook(module, args, out):
             if self.mode not in ("air", "memvr"):
                 return
-            # In upstream apply_memvr_llama the retracing ratio is assigned only through block 30.
-            if i == 31 and not self.last:
+            # Respect the checkpoint's depth when excluding the final block.
+            if i == len(self.lm.model.layers) - 1 and not self.last:
                 return
             z = self.fused
             x = args[0]
@@ -116,13 +117,25 @@ class Adapter:
             scale = self.scale
             w1 = z * (up / scale)
             w2 = z * (down / scale)
-            aug = (x @ w1.transpose(-1, -2)) @ w2
+            # A single averaged feature can have a very small projection.
+            # Keep its normalization factor in FP32 until after multiplication.
+            if z.size(1) == 1:
+                hidden = x.float() @ w1.float().transpose(-1, -2)
+                w2 = w2.float()
+            else:
+                hidden = x @ w1.transpose(-1, -2)
+            # Multiple crops can push the second FP16 product past 65504.
+            # Divide by a power of two before summing over the visual tokens.
+            # The mean-magnitude normalization below cancels this scale.
+            if hidden.dtype == torch.float16 and z.size(1) > 576:
+                hidden = hidden * (1.0 / 16.0)
+            aug = hidden @ w2
             factor = out.abs().mean((1, 2), keepdim=True) / aug.abs().mean(
                 (1, 2), keepdim=True
             ).clamp_min(1e-7)
             return torch.where(
                 self.trigger[:, None, None],
-                out * (1 - self.mix) + (factor * aug) * self.mix,
+                out * (1 - self.mix) + (factor * aug).to(out.dtype) * self.mix,
                 out,
             )
 
@@ -201,7 +214,7 @@ def run(a):
             raise ValueError("Image name must be relative to the benchmark directory")
     else:
         rows = load(a.task, a.source)
-    if not 0 <= a.layers[0] < a.layers[1] < 32 or a.batch < 1:
+    if not 0 <= a.layers[0] < a.layers[1] or a.batch < 1:
         raise ValueError("Invalid layer range or batch size")
     if a.layers:
         params[a.task] = (*a.layers, *params[a.task][2:])
@@ -220,6 +233,9 @@ def run(a):
         rows = [r for r in rows if (Path(a.images) / r["image"]).is_file()]
     assert rows
     root = a.model
+    depth = LlavaConfig.from_pretrained(root, local_files_only=True).text_config.num_hidden_layers
+    if a.layers[1] >= depth:
+        raise ValueError(f"Layer range {a.layers} exceeds the {depth}-layer backbone")
     tok = LlamaTokenizerFast.from_pretrained(root, local_files_only=True)
     ip = CLIPImageProcessor.from_pretrained(root, local_files_only=True)
     model = LlavaForConditionalGeneration.from_pretrained(
@@ -283,6 +299,7 @@ def run(a):
         cache = None
         outputs = []
         done = torch.zeros(x.shape[0], dtype=torch.bool, device="cuda")
+        invalid = torch.zeros_like(done)
         if neg is not None:
             x = torch.cat((x, neg))
         for step in range(cap):
@@ -295,6 +312,7 @@ def run(a):
                 logits = (2 * pos - alt).masked_fill(
                     pos < pos.amax(-1, keepdim=True) + math.log(0.1), -torch.inf
                 )
+            invalid |= ~done & ~torch.isfinite(logits.amax(dim=-1))
             ids = logits.argmax(-1)
             ids = ids.masked_fill(done, tok.eos_token_id)
             done |= ids.eq(tok.eos_token_id)
@@ -304,14 +322,19 @@ def run(a):
             x = lm.get_input_embeddings()(ids[:, None])
             if neg is not None:
                 x = torch.cat((x, x))
+        if invalid.any():
+            raise FloatingPointError("Nonfinite token scores during decoding")
         ret = []
         for ids, trigs in zip(
             torch.stack(outputs, 1).tolist(), torch.stack(adapt.steps, 1).tolist()
         ):
             n = ids.index(tok.eos_token_id) if tok.eos_token_id in ids else len(ids)
+            answer = tok.decode(ids[:n], skip_special_tokens=True).strip()
+            if (a.task == "chair" or a.tag in {"amber", "object"}) and not answer:
+                raise ValueError(f"Empty caption during {a.tag} generation")
             ret.append(
                 (
-                    tok.decode(ids[:n], skip_special_tokens=True).strip(),
+                    answer,
                     n,
                     sum(t > 0 for t in trigs[:n]),
                     trigs[0],

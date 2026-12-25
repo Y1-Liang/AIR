@@ -11,9 +11,7 @@ out="${3:-runs/extended}"
 mkdir -p "$out"
 
 control() {
-    "$py" -u generate.py --task chair --threshold 0.74 --ratio 0.32 --max-tokens 64 \
-      --include-last --prefill bidirectional --layers 26 31 --batch 24 --persona user \
-      --ot-tau "$1" --out "$out/$2" --tag chair --methods air "${@:3}"
+    bash run.sh chair --methods air --out "$out/$1" "${@:2}"
 }
 run_table() {
     case "$1" in
@@ -37,9 +35,8 @@ run_table() {
            --images "$out/perturbed" --out "$out/adv_l" --tag chair --methods air vanilla
         "$py" -u -m extended.qwen chair --images "$out/perturbed" --out "$out/adv_q";;
       18)
-        control 0.06 random06 --control random
-        control 0.46 matched
-        control 0.46 random --control random;;
+        control matched
+        control random --control random;;
       19)
         for n in 64 128 256;do
           for m in air vanilla memvr;do
@@ -51,15 +48,16 @@ run_table() {
         for size in 7B 13B;do
           for task in object amber hallusion;do
             for variant in base sentinel;do
-              if [[ "$task" == hallusion && "$size" == 7B && "$variant" == base ]];then continue;fi
+              # The combined run already generated the 7B base in Table 12.
+              if [[ "$mode" == all && "$task" == hallusion && "$size" == 7B && "$variant" == base ]];then continue;fi
               bash extended/table20.sh "$size" "$task" "$data" "$out/t20" "$variant"
             done
           done
         done;;
       21)
-        control 0.06 average --control average
-        control 0.06 noise06 --control noise
-        control 0.46 noise --control noise;;
+        if [[ "$mode" != all ]];then control matched;fi
+        control average --control average
+        control noise --control noise;;
       *) echo "Unknown table $1" >&2;exit 2;;
     esac
 }

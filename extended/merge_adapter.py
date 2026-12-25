@@ -45,7 +45,5 @@ def merge(model, folder):
             w.copy_(torch.addmm(w.float(), b, a, alpha=scale))
             if not torch.isfinite(w).all():
                 raise ValueError("Nonfinite merged projection")
-    if not (folder / "non_lora_trainables.bin").is_file():
-        raise FileNotFoundError("SENTINEL projector file is required")
     _load_non_lora_projector(model, folder)
     print("Merged", len(names), "SENTINEL LoRA pairs and loaded projector", flush=True)

@@ -95,14 +95,9 @@ def _read_and_validate_config(adapter_dir: Path) -> dict[str, Any]:
             "this loader only accepts the released LLaVA-v1.5 SENTINEL "
             f"adapters, got base_model_name_or_path={base_name!r}"
         )
-    if not (
-        (adapter_dir / "adapter_model.safetensors").is_file()
-        or (adapter_dir / "adapter_model.bin").is_file()
-    ):
-        raise FileNotFoundError(
-            "missing adapter_model.safetensors (or adapter_model.bin) in "
-            f"{adapter_dir}"
-        )
+    for name in ("adapter_model.safetensors", "non_lora_trainables.bin"):
+        if not (adapter_dir / name).is_file():
+            raise FileNotFoundError(f"Missing SENTINEL weights: {adapter_dir / name}")
     return config
 
 

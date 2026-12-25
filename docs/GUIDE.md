@@ -66,3 +66,29 @@ python appendix.py appendix --main-dir runs/paper/main --out runs/paper/appendix
 前两条不需要 GPU。其余命令使用第 3 节的完整输出。未改变配置时可以复用输出目录断点续跑。切换参数请使用新目录。
 
 三个模型都采用 12 个裁块和距离原型最远的 100 个原图 token。`--ot-tau` 控制裁块通过条件，`--threshold` 控制解码门控。命令不传参数时自动使用对应任务的发布配置。要检查论文固定阈值，可运行 `bash extra.sh qwen mme --ot-tau 0.06 --out runs/qwen-fixed`。
+
+## 5. CHAIR 对照与 SENTINEL
+
+下面的命令从仓库根目录执行。LLaVA 的 64-token CHAIR、随机裁块、均值和噪声对照共用 `configs/llava.json` 中的 `chair` 配置。表 8 单独使用 `configs/llava_chair32.json`。
+
+```bash
+python main_eval.py --chair-only --out runs/paper/main
+python main_eval.py --chair-only --audit-only --out runs/paper/main
+bash extended/run.sh 18 extended_data runs/extended
+bash extended/run.sh 21 extended_data runs/extended
+python -m extended.score --out runs/extended --main runs/paper/main
+```
+
+表 20 需要本地的 LLaVA-1.5 基座、同尺寸的 SENTINEL 适配器和准备好的数据。按[扩展评测指南](EXTENDED.md#table-20)配置评分环境，设置 `MODEL13` 和 `AMBER_REPO`，再运行以下命令。最后一条以 13B 的 AIR 输出为例。
+
+```bash
+export MODEL13=/path/to/llava-1.5-13b-hf
+export AMBER_REPO=/path/to/AMBER
+bash extended/run.sh 20 extended_data runs/extended
+.venv-amber/bin/python extended/amber.py score-amber --mode official \
+  --repo "$AMBER_REPO" --root extended_data/amber \
+  --pred runs/extended/t20/13B_sentinel_amber/amber_air.jsonl \
+  --output runs/extended/t20/13B_sentinel_amber/amber_air.official.json
+```
+
+AMBER 的官方模式直接调用上游 `inference.py`。Object HalBench 的本地词表匹配和 HallusionBench 的本地二分类解析仅用于离线检查。
