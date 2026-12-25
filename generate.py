@@ -138,7 +138,7 @@ class Adapter:
         self.enabled = torch.tensor([v is not None for v in features], device="cuda")
         d = max([1] + [len(v) for v in features if v is not None])
         self.fused = torch.zeros(
-            (len(features), d, 4096), dtype=torch.float16, device="cuda"
+            (len(features), d, self.lm.config.hidden_size), dtype=torch.float16, device="cuda"
         )
         self.scale = torch.ones(
             (len(features), 1, 1), dtype=torch.float16, device="cuda"
@@ -193,7 +193,14 @@ def run(a):
         a.task = "pope"
     elif a.task != "chair":
         a.source = "data/" + a.task + ".jsonl"
-    rows = load(a.task, a.source)
+    if a.rows:
+        rows = [json.loads(s) for s in Path(a.rows).read_text(encoding="utf8").splitlines()]
+        if [q["id"] for q in rows] != list(range(len(rows))):
+            raise ValueError("Expected consecutive input IDs")
+        if any(Path(q["image"]).is_absolute() or ".." in Path(q["image"]).parts for q in rows):
+            raise ValueError("Image name must be relative to the benchmark directory")
+    else:
+        rows = load(a.task, a.source)
     if not 0 <= a.layers[0] < a.layers[1] < 32 or a.batch < 1:
         raise ValueError("Invalid layer range or batch size")
     if a.layers:
@@ -222,7 +229,12 @@ def run(a):
         local_files_only=True,
         attn_implementation=a.vision,
     ).eval()
+    if a.adapter:
+        from extended.merge_adapter import merge
+        merge(model, Path(a.adapter))
     lm = model.language_model
+    if a.rows:
+        rows.sort(key=lambda q: len(tok(q["text"]).input_ids))
     adapt = Adapter(lm, a.task)
     adapt.enh, adapt.sup, adapt.last = a.enhance, a.suppress, a.include_last
     adapt.prefill = a.prefill
@@ -259,8 +271,12 @@ def run(a):
             vals["vcd"] = (enc(add_diffusion_noise(px, 500))[0], {})
         if "air" in a.methods:
             v = process_images_patches([im], ip, SimpleNamespace(patch_grid=GRID))
-            fused, info = select_patches(z, enc(v), tau=a.ot_tau)
+            views = enc(v)
+            fused, info = select_patches(z, views, tau=a.ot_tau)
             vals["air"] = (fused, {"patch": info})
+        if a.control:
+            from extended.controls import modify
+            vals["air"] = modify(z, views, info, path, a.control)
         return z, vals
 
     def generate(x, cap, neg=None):
@@ -308,6 +324,11 @@ def run(a):
     files = {m: dest / (a.tag + "_" + m + ".jsonl") for m in a.methods}
     options = dest / (a.tag + ".config.json")
     signature = dict(vars(a), selector=SELECTOR, settings=list(params[a.task]))
+    for key in ("rows", "adapter", "control"):
+        if signature[key] is None:
+            del signature[key]
+    if a.rows:
+        signature["input_sha256"] = hashlib.sha256(Path(a.rows).read_bytes()).hexdigest()
     if options.exists() and json.loads(options.read_text()) != signature:
         raise RuntimeError("Tag has a different configuration")
     if not options.exists() and any(f.exists() for f in files.values()):
@@ -322,6 +343,22 @@ def run(a):
         for m, f in files.items()
     }
     rows = [q for q in rows if not all(q["id"] in done[m] for m in files)]
+    # HallusionBench includes questions with no visual input. No method
+    # receives an image or activates visual attention on these questions.
+    text_only = [q for q in rows if str(q.get("visual_input")) == "0"]
+    rows = [q for q in rows if str(q.get("visual_input")) != "0"]
+    if text_only:
+        adapt.setup("vanilla", [])
+        for q in text_only:
+            ids = tok(system + "\n" + q["text"] + " ASSISTANT:").input_ids
+            x = lm.get_input_embeddings()(torch.tensor([ids], device="cuda"))
+            answer, n, hits, first = generate(x, params[a.task][-1])[0]
+            row = dict(q, caption=answer, tokens=n, triggers=hits, first_injection=first)
+            for m, file in files.items():
+                if q["id"] not in done[m]:
+                    with file.open("a", encoding="utf8") as f:
+                        print(json.dumps(row), file=f)
+                    done[m].add(q["id"])
     grouped = collections.defaultdict(list)
     for q in rows:
         grouped[q["image"]].append(q)
@@ -432,6 +469,12 @@ if __name__ == "__main__":
     p.add_argument("--shards", type=int, default=1)
     p.add_argument("--shard", type=int, default=0)
     p.add_argument("--source")
+    p.add_argument("--rows", help="Use a prepared extended benchmark JSONL")
+    p.add_argument("--adapter", help="Local SENTINEL adapter directory")
+    p.add_argument("--control", choices=["random", "noise", "average", "full", "ot_only"])
     p.add_argument("--dataset")
     p.add_argument("--ready", action="store_true")
-    run(p.parse_args())
+    a = p.parse_args()
+    if a.control and "air" not in a.methods:
+        p.error("--control requires AIR")
+    run(a)

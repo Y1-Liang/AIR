@@ -7,7 +7,6 @@ mode="${1:-check}"
 out="${2:-runs/$mode}"
 case "$mode" in
     check)
-        "$py" tools/replay.py
         "$py" -m additional.validate_commands
         ;;
     verify|smoke|commands)
@@ -21,7 +20,7 @@ case "$mode" in
         fi
         ;;
     main|run|all)
-        "$py" aligned.py --out "$out/main"
+        "$py" main_eval.py --out "$out/main"
         if [[ "$mode" == all ]]; then
             "$py" appendix.py appendix --main-dir "$out/main" --out "$out/appendix"
         fi
@@ -30,7 +29,7 @@ case "$mode" in
         "$py" appendix.py "$mode" --out "$out"
         ;;
     *)
-        echo "Usage: bash reproduce.sh {check|verify|smoke|commands|main|table8|table9|table10|appendix|all} [directory]" >&2
+        echo "Usage: bash evaluate.sh {check|verify|smoke|commands|main|table8|table9|table10|appendix|all} [directory]" >&2
         exit 2
         ;;
 esac

@@ -168,8 +168,16 @@ class AirSelectionTest(unittest.TestCase):
                 len(node.args) == 2
                 and isinstance(node.args[0], ast.Name)
                 and node.args[0].id == "z"
-                and isinstance(node.args[1], ast.Call)
-                and self._called_name(node.args[1]) == "enc"
+                and isinstance(node.args[1], ast.Name)
+                and node.args[1].id == "views"
+                and any(
+                    isinstance(stmt, ast.Assign)
+                    and isinstance(stmt.targets[0], ast.Name)
+                    and stmt.targets[0].id == "views"
+                    and isinstance(stmt.value, ast.Call)
+                    and self._called_name(stmt.value) == "enc"
+                    for stmt in ast.walk(tree)
+                )
                 for node in selector_calls
             )
         )

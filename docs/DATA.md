@@ -8,7 +8,7 @@ ignored `.runtime.env` file used by `run.sh` and `extra.sh`.
 
 ## One command from a raw benchmark directory
 
-The usual six-task reproduction is:
+Prepare the six main benchmarks together.
 
 ```bash
 python tools/setup_paths.py \
@@ -46,7 +46,7 @@ python tools/setup_paths.py --source /path/to/air-raw --tasks wild
 ```
 
 `--tasks all` includes the independent Wild benchmark. Omitting `--tasks`
-prepares the six default reproduction tasks (`chair`, `coco`, `aokvqa`,
+prepares the six default evaluation tasks (`chair`, `coco`, `aokvqa`,
 `gqa`, `mme`, and `mmbench`). Use `--text-only` only when inference images
 are already available elsewhere; it validates annotations but intentionally
 skips image checks.

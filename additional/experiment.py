@@ -12,23 +12,6 @@ from additional.mmbench_audit.release1164.evaluate_release1164 import evaluate_r
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = ["chair", "mme", "mmbench"]
 POPE = ["coco", "aokvqa", "gqa"]
-TARGETS = {
-    "qwen": {
-        "coco": [84.7, 82.1, 84.2, 81.6, 83.2, 80.6],
-        "aokvqa": [86.8, 85.3, 86.8, 85.3, 81.7, 80.7],
-        "gqa": [86.5, 84.7, 85.3, 83.6, 82.4, 81.0],
-        "chair": [18.6, 5.9],
-        "mme": [636.7, 185, 145, 126.7, 180, 352.1],
-        "mmbench": [60.0],
-    },
-    "glm": {
-        "chair": [11.6, 5.3],
-        "mme": [703.3, 200, 173.3, 151.7, 178.3, 479.6],
-        "mmbench": [81.3],
-    },
-}
-
-
 def inputs(task, c):
     if task == "chair":
         return [
@@ -72,14 +55,6 @@ def evaluate(model, task, method, files, output, cap=None):
     m["model"] = model
     m["method"] = method
     m["measured"] = reported_metrics(m, rows)
-    if method == "air":
-        m["paper"] = (
-            [5.8, 2.8]
-            if (model, task, cap) == ("qwen", "chair", 32)
-            else TARGETS[model][task]
-        )
-        m["delta"] = [x - y for x, y in zip(m["measured"], m["paper"])]
-        m["mae"] = sum(abs(x) for x in m["delta"]) / len(m["delta"])
     m["sha256"] = [hashlib.sha256(p.read_bytes()).hexdigest() for p in files]
     m["rows_with_injection"] = sum(q["triggers"] > 0 for q in rows)
     m["first_step_layers"] = dict(

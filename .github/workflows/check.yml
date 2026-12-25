@@ -1,4 +1,4 @@
-name: Check released results
+name: Check AIR source and commands
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -16,6 +16,6 @@ jobs:
         run: |
           git ls-files -z '*.sh' | xargs -0 -n1 bash -n
           python -m compileall -q .
-          bash reproduce.sh commands
-          bash reproduce.sh check
+          bash evaluate.sh commands
+          bash evaluate.sh check
           python tools/release_check.py

@@ -109,7 +109,7 @@ def main():
     label = "main"
     a.out = a.out or Path("runs") / label
     a.out.mkdir(parents=True, exist_ok=True)
-    llava_path = "configs/best.json"
+    llava_path = "configs/llava.json"
     extra_path = "additional/presets.json"
     configs = load(llava_path)
     extra = load(extra_path)

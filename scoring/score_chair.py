@@ -34,7 +34,7 @@ except Exception:  # pragma: no cover - exercised only on minimal Python install
 LOCAL_NLTK_DATA = Path(__file__).resolve().parent / "nltk_data"
 if nltk is not None and LOCAL_NLTK_DATA.is_dir():
     # Put the project-pinned data first, ahead of a user's potentially stale
-    # global nltk_data.  This makes the scorer reproducible on clean machines.
+    # global nltk_data.  This makes the scorer consistent on clean machines.
     local_nltk_data = str(LOCAL_NLTK_DATA)
     if local_nltk_data not in nltk.data.path:
         nltk.data.path.insert(0, local_nltk_data)
@@ -510,7 +510,7 @@ def _ngram_counts(tokens: Sequence[str], n: int) -> Counter[Tuple[str, ...]]:
 
 
 def coco_bleu(pairs: Sequence[Tuple[Sequence[str], Sequence[Sequence[str]]]]) -> List[float]:
-    """Reproduce pycocoevalcap's ``BleuScorer.compute_score('closest')``."""
+    """Implement pycocoevalcap's ``BleuScorer.compute_score('closest')``."""
     n = 4
     tiny = 1e-15
     small = 1e-9
@@ -524,7 +524,7 @@ def coco_bleu(pairs: Sequence[Tuple[Sequence[str], Sequence[Sequence[str]]]]) ->
             raise ValueError("each evaluated image must have at least one reference caption")
         testlen = len(hypothesis)
         reflens = [len(reference) for reference in references]
-        # Python's tuple ordering reproduces min((abs(delta), ref_len), ...),
+        # Python's tuple ordering matches min((abs(delta), ref_len), ...),
         # including the shorter-reference tie break used by COCO.
         reflen = min((abs(ref_len - testlen), ref_len) for ref_len in reflens)[1]
         total_testlen += testlen

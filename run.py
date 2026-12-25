@@ -4,7 +4,7 @@ import argparse, hashlib, json, os, shlex, subprocess, sys
 from datetime import datetime
 from pathlib import Path
 from evaluate import score
-from benchmark_metrics import TARGETS, vector
+from benchmark_metrics import vector
 
 ROOT = Path(__file__).resolve().parent
 TASKS = ["chair", "coco", "aokvqa", "gqa", "mme", "mmbench"]
@@ -83,7 +83,7 @@ def main():
     os.chdir(ROOT)
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("group", choices=list(GROUPS))
-    p.add_argument("--preset", type=Path, default=Path("configs/best.json"))
+    p.add_argument("--preset", type=Path, default=Path("configs/llava.json"))
     p.add_argument("--ot-tau", type=float, help="Override the crop transport cutoff")
     p.add_argument(
         "--action",
@@ -177,17 +177,8 @@ def main():
                 print(task, mode, "OK", rows[0]["caption"][:100])
                 continue
             m = score(task, [pred])
-            if task in TARGETS:
+            if task in TASKS:
                 m["measured"] = vector(m)
-                if mode == "air":
-                    m["paper_AIR"] = (
-                        [6.8, 2.9]
-                        if task == "chair" and cfg["max_tokens"] == 32
-                        else TARGETS[task]
-                    )
-                    m["delta"] = [
-                        round(x - y, 6) for x, y in zip(m["measured"], m["paper_AIR"])
-                    ]
             m["prediction_sha256"] = hashlib.sha256(pred.read_bytes()).hexdigest()
             m["method"] = mode
             summary[task if len(methods) == 1 else f"{task}_{mode}"] = m
