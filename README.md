@@ -62,11 +62,6 @@ bash extra.sh glm chair --out runs/glm-chair
 
 For a Qwen MME-only installation, supply `--tasks mme --air-models /path/to/models` to the setup command. Only the MME data and Qwen checkpoint are needed for that run. To run just the AIR rows of the appendix, use `python appendix.py appendix --air-only --out runs/air-appendix` in the activated environment.
 
-## Implementation and evaluation
-
-We retain the 100 original visual tokens farthest from their mean, compare 12 crops to those tokens using Sinkhorn optimal transport, and concatenate every qualifying crop. An entropy gate selects the decoding step and layer for injection. See [visual selection](air_utils.py), [LLaVA decoding](generate.py) and [Qwen and GLM decoding](additional/backend.py).
-
-The [LLaVA](configs/llava.json) and [Qwen and GLM](additional/presets.json) configurations set the decoding layers, entropy gate, mixture and OT cutoff for each task. Pass `--ot-tau 0.06` to a single-benchmark command to use the paper cutoff. See [evaluation details](METHODS.md) for the BLEU approximation, baseline implementations and MMBench versions.
 
 ## Figure 1(b)
 
