@@ -44,7 +44,7 @@ if not {"chair", "mme", "mmbench"} <= extra["glm"].keys():
     raise ValueError("Incomplete GLM presets")
 inputs = {
     "analysis/data/painting.jpeg": "84c5153ab512c5cd935877e7622d910f3594736327ddce01ac1c67d2c39b4746",
-    "analysis/data/figure_b.npz": "ad2f0dc19b9fbb494639f90cb320d7148ab915350b2f5263ba27908887ecd85b",
+    "analysis/data/figure_b.npz": "30ce9d62f219571960ba9583328d9ad4bb471e4e4c78b057f9739c1a7d53ddd8",
 }
 for name, digest in inputs.items():
     if name not in paths or hashlib.sha256((root / name).read_bytes()).hexdigest() != digest:

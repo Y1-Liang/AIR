@@ -1,44 +1,41 @@
-# Figure 1(b) analysis
+# Figure 1(b) · Visual token analysis
 
-This directory contains the code for the region-weighted Figure 1(b) analysis. The input is image `018.jpg` from [LLaVA-Bench in the Wild](https://huggingface.co/datasets/liuhaotian/llava-bench-in-the-wild/blob/main/images/018.jpg). Use the same image file for both steps. The plotting command checks its SHA-256 digest against the capture metadata.
+Run the following commands from the repository root. Plotting uses only the [bundled NPZ](data/figure_b.npz). A CUDA GPU and a local LLaVA-1.5-7B Hugging Face checkpoint are needed only to generate new measurements.
 
 ## Plot the bundled measurements
-
-Run from the repository root with Python 3.10. The [image](data/painting.jpeg) and [measurement cache](data/figure_b.npz) are included. No GPU or model download is needed for this step.
 
 ```bash
 python3.10 -m venv .venv-analysis
 source .venv-analysis/bin/activate
-python -m pip install numpy==2.0.2 pillow==11.3.0 matplotlib==3.9.4 pymupdf==1.26.5
-python analysis/figure_b.py plot \
-    --image analysis/data/painting.jpeg \
-    --cache analysis/data/figure_b.npz \
-    --output runs/analysis/Figure1b_MeanAD.pdf
+python -m pip install -r analysis/requirements.txt
+python analysis/figure_b.py --out runs/figure1b
 ```
 
-## Capture new measurements
+The plotting script writes `Figure1b.pdf` in the specified directory. Running `python analysis/figure_b.py` without arguments writes the PDF under `analysis/`.
 
-Use the same environment on a CUDA machine. Set the model path to a local LLaVA-1.5-7B checkpoint with its processor. Write new measurements under `runs/` to preserve the bundled files.
+## Generate an NPZ from the image
+
+Use a separate Linux environment for GPU inference. The [input image](data/painting.jpeg) corresponds to image 018 in [LLaVA-Bench in the Wild](https://huggingface.co/datasets/liuhaotian/llava-bench-in-the-wild). Supply the local model directory containing weights, tokenizer and processor.
 
 ```bash
+python3.10 -m venv .venv-capture
+source .venv-capture/bin/activate
 python -m pip install torch==2.4.0 torchvision==0.19.0 --index-url https://download.pytorch.org/whl/cu121
-python -m pip install transformers==4.57.3 sentencepiece
-python analysis/figure_b.py capture \
-    --model /path/to/llava-model \
-    --image analysis/data/painting.jpeg \
-    --cache runs/analysis/figure_b.npz
-python analysis/figure_b.py plot \
-    --image analysis/data/painting.jpeg \
-    --cache runs/analysis/figure_b.npz \
-    --output runs/analysis/new_capture.pdf
+python -m pip install -r analysis/requirements-gpu.txt
+CUDA_VISIBLE_DEVICES=0 python analysis/generate_npz.py \
+  --model /path/to/llava-1.5-7b-hf \
+  --output runs/figure1b/fresh.npz
 ```
 
-## Algorithm
+The example keeps the bundled cache intact. Omitting `--output` replaces `analysis/data/figure_b.npz`. Switch back to the plotting environment to use your new cache.
 
-`capture` uses the prompt `What are the animals in the painting and what are they doing?` with a centered, greedy reference input and 64 sampled inputs. The sampled inputs use deterministic seeds 320 through 383, temperature 0.7, and top-p 0.9. Each sampled input changes the image placement within the padded square. During a fixed-length replay of every generated answer, the code records cosine similarities between animal answer tokens and the 576 visual positions at the input of each of the 32 language-model MLP layers.
+```bash
+source .venv-analysis/bin/activate
+python analysis/figure_b.py --npz runs/figure1b/fresh.npz --out runs/figure1b/fresh
+```
 
-Animal aliases are grouped as bear, cat, and rabbit. Tokens within a group are averaged, and the groups present in an answer receive equal weight. The cache stores the per-position cosine array, the parsed answers and geometries, and the capture settings needed to identify the sampling layout.
+## Method
 
-`region_weights` maps the 24 x 24 visual grid back to the original image. It removes padded locations, assigns the two reference patches equal weight, and averages five local-box scales. `scores` compares every sampled cosine to the fixed reference cosine, assigns half credit to ties, and sums the comparisons with those region weights. The vertical axis is the weighted probability of beating the reference cosine, with half credit for ties. The resulting array has one entry for each sampled input, region, and layer.
+The first observation uses greedy decoding on a centered image. The following 64 observations vary the padded image placement and sample answers with seeds 320–383. The archive contains the image dimensions, generation configuration, answers, token positions and a cosine array of shape `(65, 32, 576)`. Each answer is replayed to measure the alignment of animal tokens at each MLP input with the projected visual tokens.
 
-`summarize` averages over sampled inputs and computes the mean absolute deviation around each layer-and-region mean. `plot` draws those means with the corresponding deviation bands using the fixed Figure 1(b) canvas geometry and writes a PDF.
+The vertical axis is a weighted win rate. Each cosine is compared with a reference distribution that gives equal weight to the first two foreground regions. Ties count as half a win. Local regions average five box scales. Each curve shows the mean across the 64 samples, with a band of one mean absolute deviation computed independently for each region and layer. Sampling can vary across software versions and hardware.

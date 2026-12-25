@@ -1,0 +1,9 @@
+# Linux / CUDA / Python 3.10，仅采集 NPZ 用。与绘图依赖分环境安装。
+torch==2.4.0
+torchvision==0.19.0
+transformers==4.57.3
+tokenizers==0.22.2
+numpy==1.26.1
+Pillow==12.3.0
+safetensors==0.8.0
+huggingface-hub==0.36.2
