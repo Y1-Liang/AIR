@@ -46,3 +46,5 @@ __pycache__/
 *.png
 /extended_data/
 /.venv-analysis/
+!analysis/data/painting.jpeg
+!analysis/data/figure_b.npz

@@ -2,40 +2,36 @@
 
 This directory contains the code for the region-weighted Figure 1(b) analysis. The input is image `018.jpg` from [LLaVA-Bench in the Wild](https://huggingface.co/datasets/liuhaotian/llava-bench-in-the-wild/blob/main/images/018.jpg). Use the same image file for both steps. The plotting command checks its SHA-256 digest against the capture metadata.
 
-## Environment
+## Plot the bundled measurements
 
-Run the commands in a fresh Python environment that is independent of the rest of the repository. A CUDA-capable PyTorch installation is required for measurement capture; plotting only needs the scientific Python packages.
+Run from the repository root with Python 3.10. The [image](data/painting.jpeg) and [measurement cache](data/figure_b.npz) are included. No GPU or model download is needed for this step.
 
 ```bash
 python3.10 -m venv .venv-analysis
 source .venv-analysis/bin/activate
-python -m pip install torch==2.4.0 torchvision==0.19.0 --index-url https://download.pytorch.org/whl/cu121
-python -m pip install transformers==4.57.3 sentencepiece numpy==2.0.2 pillow==11.3.0 matplotlib==3.9.4 pymupdf==1.26.5
+python -m pip install numpy==2.0.2 pillow==11.3.0 matplotlib==3.9.4 pymupdf==1.26.5
+python analysis/figure_b.py plot \
+    --image analysis/data/painting.jpeg \
+    --cache analysis/data/figure_b.npz \
+    --output runs/analysis/Figure1b_MeanAD.pdf
 ```
 
-Use a local LLaVA-1.5-7B model directory containing the processor and model files. The capture command loads that directory locally and does not fetch model files.
+## Capture new measurements
 
-## Commands
-
-Capture the visual and answer-token measurements. The parent directory of `--cache` is created when needed.
+Use the same environment on a CUDA machine. Set the model path to a local LLaVA-1.5-7B checkpoint with its processor. Write new measurements under `runs/` to preserve the bundled files.
 
 ```bash
+python -m pip install torch==2.4.0 torchvision==0.19.0 --index-url https://download.pytorch.org/whl/cu121
+python -m pip install transformers==4.57.3 sentencepiece
 python analysis/figure_b.py capture \
     --model /path/to/llava-model \
-    --image /path/to/018.jpg \
-    --cache /path/to/cache/figure_b.npz
-```
-
-Plot an existing cache. The parent directory of `--output` is created when needed.
-
-```bash
+    --image analysis/data/painting.jpeg \
+    --cache runs/analysis/figure_b.npz
 python analysis/figure_b.py plot \
-    --image /path/to/018.jpg \
-    --cache /path/to/cache/figure_b.npz \
-    --output /path/to/figures/Figure1b_MeanAD.pdf
+    --image analysis/data/painting.jpeg \
+    --cache runs/analysis/figure_b.npz \
+    --output runs/analysis/new_capture.pdf
 ```
-
-The image is checked for the expected `1588 x 1270` geometry in both commands. The `plot` command does not run a model and requires an existing cache from `capture`.
 
 ## Algorithm
 

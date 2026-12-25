@@ -61,7 +61,7 @@ For a Qwen MME-only installation, supply `--tasks mme --air-models /path/to/mode
 
 ## Figure 1(b)
 
-Use the [visual token analysis guide](analysis/README.md) to capture activations with LLaVA-1.5-7B and plot layer-wise similarity. This analysis uses a separate environment. Supply the original image and checkpoint locally.
+Use the [visual token analysis guide](analysis/README.md) to capture activations with LLaVA-1.5-7B and plot layer-wise similarity. This analysis uses a separate environment. The [image](analysis/data/painting.jpeg) and [measurement cache](analysis/data/figure_b.npz) are included. Plotting requires no checkpoint or GPU.
 
 ## Citation
 

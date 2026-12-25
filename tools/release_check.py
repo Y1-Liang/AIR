@@ -1,5 +1,6 @@
 """Check links, public file inventory and benchmark configurations."""
 
+import hashlib
 import json
 import re
 import subprocess
@@ -41,7 +42,14 @@ if not expected <= llava.keys() or not expected <= extra["qwen"].keys():
     raise ValueError("Incomplete evaluation presets")
 if not {"chair", "mme", "mmbench"} <= extra["glm"].keys():
     raise ValueError("Incomplete GLM presets")
-for name in paths:
+inputs = {
+    "analysis/data/painting.jpeg": "84c5153ab512c5cd935877e7622d910f3594736327ddce01ac1c67d2c39b4746",
+    "analysis/data/figure_b.npz": "ad2f0dc19b9fbb494639f90cb320d7148ab915350b2f5263ba27908887ecd85b",
+}
+for name, digest in inputs.items():
+    if name not in paths or hashlib.sha256((root / name).read_bytes()).hexdigest() != digest:
+        raise ValueError(f"Missing or changed analysis input: {name}")
+for name in paths - inputs.keys():
     if name.startswith(("results/", "outputs/", "evidence/")) or Path(name).suffix in {
         ".npz",
         ".pdf",

@@ -9,6 +9,6 @@ and vcd_add_noise.py derive from the supplied MemVR/AIR implementation.
 scoring/score_chair.py adapts the CHAIR evaluator for the fixed COCO subset.
 See METHODS.md for changes to decoding, attention, generation and scoring.
 
-Model code and weights, evaluation images, annotations, historical answers,
-NLTK resources and the paper are separately sourced. Their original notices
-and terms apply. They are not included in this public source tree.
+The image in analysis/data is from LLaVA-Bench in the Wild. The accompanying
+cache contains model measurements and generated answers for that image.
+Third-party materials remain subject to their respective terms.
