@@ -1,6 +1,6 @@
 # AIR 复现指南
 
-[主实验对照表](../results/AIR-Main.pdf) · [附录对照表](../results/AIR-Appendix.pdf) · [附录全部方法与论文逐项对照](../results/appendix.csv) · [数据目录与来源](DATA.md) · [评测口径](../METHODS.md)
+[数据目录与来源](DATA.md) · [评测口径](../METHODS.md)
 
 ## 1. 安装环境
 
