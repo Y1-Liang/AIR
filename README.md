@@ -1,13 +1,3 @@
-# AIR
-
-**[Look Carefully: Adaptive Visual Reinforcements in Multimodal Large Language Models for Hallucination Mitigation](https://proceedings.iclr.cc/paper_files/paper/2026/file/83749a89d03df30c66af88020e4c7892-Paper-Conference.pdf)**
-
-ICLR 2026 · [Proceedings](https://proceedings.iclr.cc/paper_files/paper/2026/hash/83749a89d03df30c66af88020e4c7892-Abstract-Conference.html) · [中文复现指南](docs/REPRODUCE.md)
-
-This is the official implementation of AIR. AIR uses the model's decoding uncertainty to decide when to reinforce visual information. It works at inference time with LLaVA-1.5-7B, Qwen-VL-Chat and GLM-4V-9B.
-
-[Tables 1, 2, 3 and 5](results/AIR-Main.pdf) · [Tables 8, 9 and 10](results/AIR-Appendix.pdf) · [All appendix methods (CSV)](results/appendix.csv) · [Data layout](docs/DATA.md) · [Evaluation protocol](METHODS.md)
-
 ## Quick start
 
 We ran the experiments on Linux with Python 3.10, PyTorch 2.6, CUDA 12.4 and A100 80 GB GPUs. The commands below run sequentially on one GPU. Use a new output directory when changing a preset.
