@@ -107,7 +107,8 @@ def main():
         "--methods", nargs="+", choices=["air", "vanilla", "vcd", "memvr", "visaug"]
     )
     p.add_argument(
-        "--control", choices=["random", "average", "noise"],
+        "--control",
+        choices=["random", "average", "noise", "full", "ot_only", "reduced_only"],
         help="Apply a visual control to the LLaVA AIR caption run",
     )
     a = p.parse_args()

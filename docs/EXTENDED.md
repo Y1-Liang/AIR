@@ -118,8 +118,8 @@ the LoRA projection shapes and restores the multimodal projector in memory.
 
 The worker uses the following benchmark and output for each table:
 
-- Table 11 runs MMBench for LLaVA, Qwen, and GLM, including the listed
-  baseline methods.
+- Table 11 uses the AIR predictions from `bash evaluate.sh main runs/paper`.
+  The extended command runs the MMBench baselines for LLaVA, Qwen, and GLM.
 - Table 12 runs HallusionBench from `extended_data/objective`.
 - Table 13 runs V*Bench for LLaVA and Qwen.
 - Table 14 runs MMHal from `extended_data/open`.
@@ -145,6 +145,32 @@ Or run a single table, for example:
 ```bash
 bash extended/run.sh 13 extended_data runs/extended-t13
 ```
+
+### Table 6
+
+Prepare LLaVA-1.5-7B and CHAIR using the [setup guide](../README.md#configure-local-paths).
+Run the component ablations separately from the main sweep.
+
+```bash
+bash evaluate.sh table6 runs/t6
+```
+
+All four runs use the same 500 images and the `chair` settings in
+`configs/llava.json`. They share the attention adjustment and injection gate.
+The two switches control the global tokens and the addition of local crops.
+
+| Output directory | Global tokens | OT crop selection |
+|---|---|---|
+| `full/` | All | Off |
+| `ot_only/` | All | On |
+| `reduced_only/` | Farthest from the prototype | Off |
+| `air/` | Farthest from the prototype | On |
+
+Each directory contains `chair.config.json`, `chair_air.jsonl` and
+`chair_air.metrics.json`. With OT enabled, the global tokens in that row
+form the source distribution for each of the 12 crop comparisons.
+To run a single control, use `bash run.sh chair --control ot_only --out runs/ot_only`.
+Use `bash run.sh chair --out runs/air` for both components together.
 
 ### CHAIR controls and generation lengths
 
@@ -174,6 +200,15 @@ bash extended/run.sh 19 extended_data runs/extended
 Table 19 reads the 64-token AIR captions from `runs/paper/main/26/` and
 changes only the token budget for the longer AIR runs. Table 8 uses the
 separate 32-token preset in `configs/llava_chair32.json`.
+
+For the alternative 32-token LLaVA configuration, use a separate output
+directory. This command keeps the original CHAIR prompts and image order.
+The second command uses the same metric definitions as the Table 8 driver.
+
+```bash
+bash run.sh chair --preset configs/llava_chair32_ot.json --out runs/t8-ot
+python -c 'from pathlib import Path; from appendix import metrics; print(metrics("chair", Path("runs/t8-ot/chair_air.jsonl")))'
+```
 
 Table 17 needs the normal CHAIR image tree because `extended/attack.py`
 creates its perturbed copy from `IMAGES/chair/val2014` and

@@ -42,7 +42,9 @@ This runs Tables 1, 2, 3, 5 and 8–10. The main and appendix evaluators write m
 | Tables 1, 2, 3 and 5, AIR only | `bash evaluate.sh main runs/core` |
 | LLaVA-1.5-7B, 64-token CHAIR | `bash run.sh chair --out runs/llava-chair` |
 | Table 5 and the shared LLaVA CHAIR run | `python main_eval.py --chair-only --out runs/paper/main` |
+| Table 6, [CHAIR component ablations](docs/EXTENDED.md#table-6) | `bash evaluate.sh table6 runs/t6` |
 | Table 8, 32-token CHAIR | `bash evaluate.sh table8 runs/t8` |
+| LLaVA-1.5-7B, 32-token CHAIR with the alternative OT preset | `bash run.sh chair --preset configs/llava_chair32_ot.json --out runs/t8-ot` |
 | Table 9, Qwen POPE | `bash evaluate.sh table9 runs/t9` |
 | Table 10, MME | `bash evaluate.sh table10 runs/t10` |
 | Tables 8–10 together | `bash evaluate.sh appendix runs/appendix` |

@@ -46,6 +46,7 @@ bash evaluate.sh all runs/paper
 
 ```bash
 bash evaluate.sh main runs/core
+bash evaluate.sh table6 runs/t6
 bash evaluate.sh table8 runs/t8
 bash evaluate.sh table9 runs/t9
 bash evaluate.sh table10 runs/t10
@@ -68,6 +69,10 @@ python appendix.py appendix --main-dir runs/paper/main --out runs/paper/appendix
 三个模型都采用 12 个裁块和距离原型最远的 100 个原图 token。`--ot-tau` 控制裁块通过条件，`--threshold` 控制解码门控。命令不传参数时自动使用对应任务的发布配置。要检查论文固定阈值，可运行 `bash extra.sh qwen mme --ot-tau 0.06 --out runs/qwen-fixed`。
 
 ## 5. CHAIR 对照与 SENTINEL
+
+表 6 使用同一份图像清单、提示词和 64-token 生成配置。单独执行 `bash evaluate.sh table6 runs/t6` 后，四个子目录依次为 `full`（保留全部原图 token，关闭 OT）、`ot_only`（只启用 OT）、`reduced_only`（只启用原型筛选）和 `air`（两项都启用）。每个目录中的 `chair_air.metrics.json` 保存该条件的指标。各组都保留 AIR 的注意力调整和注入门控。
+
+表 8 的默认命令保持不变。要单独运行 LLaVA 的另一组 32-token 配置，请执行 `bash run.sh chair --preset configs/llava_chair32_ot.json --out runs/t8-ot`。两组使用相同图像和提示词。完整计分命令见[扩展评测指南](EXTENDED.md#chair-controls-and-generation-lengths)。
 
 下面的命令从仓库根目录执行。LLaVA 的 64-token CHAIR、随机裁块、均值和噪声对照共用 `configs/llava.json` 中的 `chair` 配置。表 8 单独使用 `configs/llava_chair32.json`。
 

@@ -285,14 +285,26 @@ def run(a):
             )
             torch.manual_seed(42 + key)
             vals["vcd"] = (enc(add_diffusion_noise(px, 500))[0], {})
-        if "air" in a.methods:
+        if a.control in ("full", "reduced_only"):
+            from air_utils import filter_tokens
+
+            tokens = z if a.control == "full" else filter_tokens(z)
+            info = {"control": a.control, "used": [], "global_tokens": len(tokens)}
+            vals["air"] = (tokens, {"patch": info})
+        elif "air" in a.methods:
             v = process_images_patches([im], ip, SimpleNamespace(patch_grid=GRID))
             views = enc(v)
-            fused, info = select_patches(z, views, tau=a.ot_tau)
-            vals["air"] = (fused, {"patch": info})
-        if a.control:
-            from extended.controls import modify
-            vals["air"] = modify(z, views, info, path, a.control)
+            if a.control == "ot_only":
+                from extended.controls import ot_only
+
+                vals["air"] = ot_only(z, views, a.ot_tau)
+            else:
+                fused, info = select_patches(z, views, tau=a.ot_tau)
+                vals["air"] = (fused, {"patch": info})
+                if a.control:
+                    from extended.controls import modify
+
+                    vals["air"] = modify(z, views, info, path, a.control)
         return z, vals
 
     def generate(x, cap, neg=None):
@@ -494,7 +506,10 @@ if __name__ == "__main__":
     p.add_argument("--source")
     p.add_argument("--rows", help="Use a prepared extended benchmark JSONL")
     p.add_argument("--adapter", help="Local SENTINEL adapter directory")
-    p.add_argument("--control", choices=["random", "noise", "average", "full", "ot_only"])
+    p.add_argument(
+        "--control",
+        choices=["random", "noise", "average", "full", "ot_only", "reduced_only"],
+    )
     p.add_argument("--dataset")
     p.add_argument("--ready", action="store_true")
     a = p.parse_args()

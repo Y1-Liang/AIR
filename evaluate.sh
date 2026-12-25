@@ -25,11 +25,17 @@ case "$mode" in
             "$py" appendix.py appendix --main-dir "$out/main" --out "$out/appendix"
         fi
         ;;
+    table6)
+        for variant in full ot_only reduced_only; do
+            bash run.sh chair --methods air --control "$variant" --out "$out/$variant"
+        done
+        bash run.sh chair --methods air --out "$out/air"
+        ;;
     table8|table9|table10|appendix)
         "$py" appendix.py "$mode" --out "$out"
         ;;
     *)
-        echo "Usage: bash evaluate.sh {check|verify|smoke|commands|main|table8|table9|table10|appendix|all} [directory]" >&2
+        echo "Usage: bash evaluate.sh {check|verify|smoke|commands|main|table6|table8|table9|table10|appendix|all} [directory]" >&2
         exit 2
         ;;
 esac
