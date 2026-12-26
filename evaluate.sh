@@ -27,9 +27,11 @@ case "$mode" in
         ;;
     table6)
         for variant in full ot_only reduced_only; do
-            bash run.sh chair --methods air --control "$variant" --out "$out/$variant"
+            bash run.sh chair --preset configs/llava_chair_p9.json \
+                --methods air --control "$variant" --out "$out/$variant"
         done
-        bash run.sh chair --methods air --out "$out/air"
+        bash run.sh chair --preset configs/llava_chair_p9.json \
+            --methods air --out "$out/air"
         ;;
     table8|table9|table10|appendix)
         "$py" appendix.py "$mode" --out "$out"

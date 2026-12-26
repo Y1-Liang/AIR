@@ -1,6 +1,6 @@
 # Extended evaluation guide
 
-This guide covers Tables 11–21. Run commands from the repository root. Keep
+This guide covers Tables 4, 6 and 11–21. Run commands from the repository root. Keep
 benchmark files and model checkpoints local, and use a fresh output directory
 when changing a data source or an inference option.
 
@@ -114,6 +114,58 @@ and [13B](https://huggingface.co/psp-dada/LLaVA-v1.5-13B-SENTINEL) adapters unde
 Use the matching LLaVA-1.5 HF base checkpoint for each size. The loader checks
 the LoRA projection shapes and restores the multimodal projector in memory.
 
+## Paired answers for Luna evaluation
+
+We used GPT-6 Luna as an external judge in a separate evaluation. The judge
+differs from those used for the paper. These commands stop after local
+generation. They require no judge credentials and send no data to a service.
+
+Configure the [model paths](../README.md#configure-local-paths) and prepare
+only the datasets required by the selected table. Use the same data and
+token budget for each pair. Tables 12 and 14–16 need only LLaVA-1.5-7B.
+Table 4 also needs Qwen-VL-Chat and GLM-4V-9B. Table 20 additionally uses
+LLaVA-1.5-13B and both SENTINEL adapters.
+
+```bash
+# Table 4 · LLaVA-Bench in the Wild, three models
+bash extended/answers.sh 4 extended_data runs/answers
+
+# Table 12 · HallusionBench
+bash extended/answers.sh 12 extended_data runs/answers
+
+# Tables 14–16 · MMHal-Bench, MM-Vet, LLaVA-Bench in the Wild
+bash extended/answers.sh 14 extended_data runs/answers
+bash extended/answers.sh 15 extended_data runs/answers
+bash extended/answers.sh 16 extended_data runs/answers
+
+# Table 20 · Object HalBench and HallusionBench, both model sizes
+export MODEL13=/path/to/llava-1.5-13b-hf
+bash extended/answers.sh 20 extended_data runs/answers
+```
+
+Run `bash extended/answers.sh all extended_data runs/answers` for all six
+tables. Each output is JSONL. Match the `caption` to its `id` or original
+`question_id`, since generation can group questions by image or length.
+Keep the configuration files next to the answers. Use a fresh directory
+when changing a checkpoint, dataset or preset.
+
+| Table | Prepared input | Answer files under `runs/answers/` | Role of the judge |
+|---|---|---|---|
+| 4 | `open/wild.jsonl` | `table4/{llava,qwen,glm}_{air,vanilla}.jsonl` | Inspect the image and question, rate accuracy and detail with the answers in both orders, then average the two orders. |
+| 12 | `objective/hallusion.jsonl` | `hallusion/hallusion_{air,vanilla}.jsonl` | Label answer correctness and check consistency across related questions. |
+| 14 | `open/mmhal.jsonl` | `mmhal/mmhal_{air,vanilla}.jsonl` | Rate each answer on the benchmark’s 0–6 scale against the reference and object annotations. |
+| 15 | `open/mmvet.jsonl` | `mmvet/mmvet_{air,vanilla}.jsonl` | Assign partial credit using the reference rubric in five passes. |
+| 16 | `open/wild.jsonl` | `wild/wild_{air,vanilla}.jsonl` | Evaluate each answer against the reference assistant using the image context and task category. |
+| 20 | `amber/object.jsonl`, `objective/hallusion.jsonl` | `t20/{size}_{mode}_{task}/{task}_{method}.jsonl` | Extract object mentions for comparison with COCO annotations, or apply the HallusionBench protocol. |
+
+Tables 4 and 16 share the Wild questions but use separate prompts for the
+judge and separate inference presets. Keep their files separate. For Table 20,
+`size` is `7B` or `13B` and `task` is `object` or `hallusion`.
+The `base` directory contains the original model’s `vanilla` answers.
+The `sentinel` directory contains `vanilla` for the adapter alone and
+`air` for the same adapter with AIR. Use the [Table 20 commands](#table-20)
+to run a single size or the separately scored AMBER benchmark.
+
 ## Run Tables 11–21
 
 The worker uses the following benchmark and output for each table:
@@ -155,8 +207,10 @@ Run the component ablations separately from the main sweep.
 bash evaluate.sh table6 runs/t6
 ```
 
-All four runs use the same 500 images and the `chair` settings in
-`configs/llava.json`. They share the attention adjustment and injection gate.
+All four runs use the same 500 images and the [P9 preset](../configs/llava_chair_p9.json)
+shared with Table 18. P9 uses layer arguments `26 31` with `--include-last`,
+a gate threshold of 0.62, injection ratio of 0.49, OT threshold of 0.50,
+attention factors of 1.36 and 0.88, bidirectional prefill and a 64-token limit.
 The two switches control the global tokens and the addition of local crops.
 
 | Output directory | Global tokens | OT crop selection |
@@ -169,8 +223,12 @@ The two switches control the global tokens and the addition of local crops.
 Each directory contains `chair.config.json`, `chair_air.jsonl` and
 `chair_air.metrics.json`. With OT enabled, the global tokens in that row
 form the source distribution for each of the 12 crop comparisons.
-To run a single control, use `bash run.sh chair --control ot_only --out runs/ot_only`.
-Use `bash run.sh chair --out runs/air` for both components together.
+To run one control and its matching AIR configuration, use the same preset for both.
+
+```bash
+bash run.sh chair --preset configs/llava_chair_p9.json --control ot_only --out runs/ot_only
+bash run.sh chair --preset configs/llava_chair_p9.json --out runs/air
+```
 
 ### CHAIR controls and generation lengths
 
@@ -184,15 +242,23 @@ python main_eval.py --chair-only --out runs/paper/main
 python main_eval.py --chair-only --audit-only --out runs/paper/main
 ```
 
-Tables 18 and 21 use the same `chair` preset in `configs/llava.json` as
-the 64-token LLaVA run. Both scripts create the AIR reference in `matched/`.
-Keep the same output root to reuse it. The random variant samples the same
-number of crops per image. The noise variant perturbs the selected crop
-features. The average variant replaces the reinforcement with the mean
-of the global image features.
+Table 18 uses P9. It writes AIR captions to `runs/extended/table18/matched/`
+and samples the same number of local crops for each image without replacement
+in `random_42/` through `random_46/`. The scorer checks the image IDs,
+configuration and crop counts, then reports each seed and the arithmetic
+mean of the five runs. The CHAIR data and the 7B checkpoint are sufficient
+for this table. The worker accepts the same data-root argument for every table.
 
 ```bash
 bash extended/run.sh 18 extended_data runs/extended
+python -m extended.score --out runs/extended --main runs/paper/main
+```
+
+Table 21 keeps the main `configs/llava.json` CHAIR preset and its own
+`runs/extended/matched/` reference. The noise control perturbs the selected
+crop features. The average control uses the mean global image feature.
+
+```bash
 bash extended/run.sh 21 extended_data runs/extended
 bash extended/run.sh 19 extended_data runs/extended
 ```
@@ -227,7 +293,8 @@ python -m extended.score \
   --main runs/paper/main
 ```
 
-For Table 12, score each Hallusion prediction JSONL with the objective scorer:
+For a local check of Table 12, run the objective scorer on each prediction file.
+Without external labels this uses a deterministic parser and cannot supply Luna grades.
 
 ```bash
 python extended/objective.py score \
@@ -241,32 +308,9 @@ For Table 13, use the same command with `--benchmark vstar`,
 `extended_data/objective/vstar.jsonl`, and the corresponding prediction JSONL.
 Repeat either command for every model/method file that is part of the table.
 
-For Tables 14–16, `local_judge.py` provides an offline sensitivity check:
-
-```bash
-python -m extended.local_judge \
-  --model /path/to/gemma-2-9b-it \
-  --runs runs/extended \
-  --vet /path/to/mm-vet-reference-json \
-  --context /path/to/wild-context-jsonl \
-  --reference /path/to/wild-reference-jsonl \
-  mmhal mmvet wild
-```
-
-Pass only the task being inspected when the other task-specific inputs are not
-available. `--vet` is used for MM-Vet; `--context` and `--reference` are used
-for Wild. The command writes per-task local judge files below the run root.
-For an official Wild judge workflow, first export standard judge inputs:
-
-```bash
-python extended/open_data.py export-wild-judge \
-  --questions extended_data/open/wild.jsonl \
-  --answer air=runs/extended/wild/wild_air.jsonl \
-  --out extended_data/open
-```
-
-The exporter only formats the inputs. Any external judging must be performed
-with the benchmark's own evaluator and credentials.
+For paired generation on Tables 4, 12, 14–16 and 20, see
+[Paired answers for Luna evaluation](#paired-answers-for-luna-evaluation).
+The optional offline checks below use different scoring methods.
 
 ### Table 20
 
@@ -283,8 +327,8 @@ bash extended/run.sh 20 extended_data runs/extended
 The caption tasks use a 64-token generation limit. The code uses this
 setting for both model sizes and all adapter variants. The 7B and 13B
 decoding layer arguments are `--layers 26 31` and
-`--layers 34 39` for caption generation. HallusionBench uses
-`--layers 24 31` and `--layers 34 39`, respectively. Set `AIR_BATCH` to
+`--layers 34 39` for caption generation. SENTINEL with AIR on HallusionBench uses
+`--layers 24 31` and `--layers 15 33`, respectively. Set `AIR_BATCH` to
 override batch size in a fresh output directory. When running all tables,
 the 7B base HallusionBench predictions come from Table 12.
 

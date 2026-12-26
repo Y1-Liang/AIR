@@ -14,6 +14,7 @@ from transformers import (
 )
 from transformers.models.llama import modeling_llama as ll
 from air_utils import GRID, SELECTOR, process_images_patches, select_patches
+from extended.controls import RANDOM_CONTROLS
 
 params = {
     "chair": (26, 31, 0.75, 0.31, 64),
@@ -508,7 +509,15 @@ if __name__ == "__main__":
     p.add_argument("--adapter", help="Local SENTINEL adapter directory")
     p.add_argument(
         "--control",
-        choices=["random", "noise", "average", "full", "ot_only", "reduced_only"],
+        choices=[
+            "random",
+            *RANDOM_CONTROLS,
+            "noise",
+            "average",
+            "full",
+            "ot_only",
+            "reduced_only",
+        ],
     )
     p.add_argument("--dataset")
     p.add_argument("--ready", action="store_true")

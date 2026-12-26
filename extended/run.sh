@@ -13,6 +13,9 @@ mkdir -p "$out"
 control() {
     bash run.sh chair --methods air --out "$out/$1" "${@:2}"
 }
+control18() {
+    bash run.sh chair --methods air --out "$out/table18/$1" "${@:2}"
+}
 run_table() {
     case "$1" in
       11)
@@ -27,7 +30,7 @@ run_table() {
         "$py" -u -m extended.qwen vstar --images "$data/objective" --out "$out/qstar";;
       14) bash extended/bench.sh mmhal "$data/open" "$out/mmhal";;
       15) bash extended/bench.sh mmvet "$data/open" "$out/mmvet";;
-      16) "$py" -u generate.py --task wild --rows "$data/open/wild.jsonl" --images "$data/open" --tag wild --layers 5 16 --threshold 0.75 --ratio 0.32 --batch 12 --persona human --methods air vanilla memvr vcd --max-tokens 256 --out "$out/wild";;
+      16) bash extended/bench.sh wild "$data/open" "$out/wild";;
       17)
         "$py" -u -m extended.attack --out "$out/perturbed"
         "$py" -u generate.py --task chair --threshold 0.74 --ratio 0.32 --max-tokens 64 \
@@ -35,8 +38,11 @@ run_table() {
            --images "$out/perturbed" --out "$out/adv_l" --tag chair --methods air vanilla
         "$py" -u -m extended.qwen chair --images "$out/perturbed" --out "$out/adv_q";;
       18)
-        control matched
-        control random --control random;;
+        control18 matched --preset configs/llava_chair_p9.json
+        for seed in {42..46};do
+          control18 "random_$seed" --preset configs/llava_chair_p9.json \
+            --control "random_$seed"
+        done;;
       19)
         for n in 64 128 256;do
           for m in air vanilla memvr;do
@@ -55,7 +61,7 @@ run_table() {
           done
         done;;
       21)
-        if [[ "$mode" != all ]];then control matched;fi
+        control matched
         control average --control average
         control noise --control noise;;
       *) echo "Unknown table $1" >&2;exit 2;;

@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 from evaluate import score
 from benchmark_metrics import vector
+from extended.controls import RANDOM_CONTROLS
 
 ROOT = Path(__file__).resolve().parent
 TASKS = ["chair", "coco", "aokvqa", "gqa", "mme", "mmbench"]
@@ -108,7 +109,15 @@ def main():
     )
     p.add_argument(
         "--control",
-        choices=["random", "average", "noise", "full", "ot_only", "reduced_only"],
+        choices=[
+            "random",
+            *RANDOM_CONTROLS,
+            "average",
+            "noise",
+            "full",
+            "ot_only",
+            "reduced_only",
+        ],
         help="Apply a visual control to the LLaVA AIR caption run",
     )
     a = p.parse_args()
