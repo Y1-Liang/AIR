@@ -1,0 +1,125 @@
+{
+  "chair": {
+    "layers": [
+      26,
+      31
+    ],
+    "ratio": 0.31,
+    "threshold": 0.752,
+    "max_tokens": 64,
+    "batch": 24,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": true,
+    "prefill": "bidirectional",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "user",
+    "ot_tau": 0.385
+  },
+  "coco": {
+    "layers": [
+      10,
+      25
+    ],
+    "ratio": 0.21,
+    "threshold": 0.85,
+    "max_tokens": 1,
+    "batch": 32,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "bidirectional",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "user",
+    "ot_tau": 0.45
+  },
+  "aokvqa": {
+    "layers": [
+      13,
+      25
+    ],
+    "ratio": 0.14,
+    "threshold": 0.75,
+    "max_tokens": 1,
+    "batch": 32,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "bidirectional",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "user",
+    "ot_tau": 0.42
+  },
+  "gqa": {
+    "layers": [
+      13,
+      25
+    ],
+    "ratio": 0.12,
+    "threshold": 0.82,
+    "max_tokens": 1,
+    "batch": 32,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "bidirectional",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "user",
+    "ot_tau": 0.48
+  },
+  "mme": {
+    "layers": [
+      22,
+      31
+    ],
+    "ratio": 0.11,
+    "threshold": 0.75,
+    "max_tokens": 1,
+    "batch": 24,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "bidirectional",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "human"
+  },
+  "mmbench": {
+    "layers": [
+      24,
+      31
+    ],
+    "ratio": 0.16,
+    "threshold": 0.85,
+    "max_tokens": 1024,
+    "batch": 24,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "causal",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "human"
+  },
+  "wild": {
+    "layers": [
+      5,
+      16
+    ],
+    "ratio": 0.32,
+    "threshold": 0.75,
+    "max_tokens": 1024,
+    "batch": 12,
+    "enhance": 1.15,
+    "suppress": 0.95,
+    "include_last": false,
+    "prefill": "causal",
+    "vision": "sdpa",
+    "method": "air",
+    "persona": "human"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "chair": {
+    "layers": [
+      23,
+      31
+    ],
+    "ratio": 0.33,
+    "threshold": 0.72,
+    "ot_tau": 0.375,
+    "max_tokens": 32,
+    "batch": 24,
+    "enhance": 1.205,
+    "suppress": 0.935,
+    "include_last": true,
+    "prefill": "bidirectional",
+    "vision": "sdpa",
+    "persona": "user",
+    "method": "air"
+  }
+}

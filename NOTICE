@@ -1,0 +1,14 @@
+AIR: Adaptive Visual Reinforcement
+
+This project implements and evaluates the method described by Zhu et al.,
+"Look Carefully: Adaptive Visual Reinforcements in Multimodal Large Language
+Models for Hallucination Mitigation", ICLR 2026. See CITATION.cff.
+
+The Apache 2.0 license file is retained from the source tree. air_utils.py
+and vcd_add_noise.py derive from the supplied MemVR/AIR implementation.
+scoring/score_chair.py adapts the CHAIR evaluator for the fixed COCO subset.
+See METHODS.md for changes to decoding, attention, generation and scoring.
+
+The image in analysis/data is from LLaVA-Bench in the Wild. The accompanying
+cache contains model measurements and generated answers for that image.
+Third-party materials remain subject to their respective terms.

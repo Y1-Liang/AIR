@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "Please cite our paper if you use AIR in your research."
+title: "AIR: Adaptive Visual Reinforcement"
+type: software
+repository-code: "https://github.com/Y1-Liang/AIR"
+authors:
+  - name: "AIR contributors"
+version: "1.0.0"
+preferred-citation:
+  type: conference-paper
+  title: "Look Carefully: Adaptive Visual Reinforcements in Multimodal Large Language Models for Hallucination Mitigation"
+  authors:
+    - {family-names: Zhu, given-names: Xingyu}
+    - {family-names: Zhao, given-names: Kesen}
+    - {family-names: Yi, given-names: Liang}
+    - {family-names: Wang, given-names: Shuo}
+    - {family-names: Wang, given-names: Zhicai}
+    - {family-names: Zhu, given-names: Beier}
+    - {family-names: Zhang, given-names: Hanwang}
+    - {family-names: He, given-names: Xiangnan}
+  year: 2026
+  collection-title: "International Conference on Learning Representations"
+  url: "https://proceedings.iclr.cc/paper_files/paper/2026/hash/83749a89d03df30c66af88020e4c7892-Abstract-Conference.html"
